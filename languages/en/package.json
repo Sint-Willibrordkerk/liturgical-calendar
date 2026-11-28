@@ -1,6 +1,6 @@
 {
   "name": "@sint-willibrordkerk/liturgical-calendar-en",
-  "version": "3.5.0",
+  "version": "3.6.0",
   "description": "The English Mass propers and translations for liturgical-calendar.",
   "liturgicalLanguage": "en",
   "module": "./dist/index.mjs",
