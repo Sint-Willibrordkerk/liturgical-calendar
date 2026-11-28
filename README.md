@@ -449,6 +449,10 @@ npm stage approve <stage-id> # once for each package
 It stages through npm's trusted publishing: each package trusts this
 repository's `release.yml` to stage publish, with no environment.
 
+Only a commit on main is released: the workflow refuses a tag that is not on
+main, and the repository's `Release tags` ruleset lets only admins create, move
+or delete a `v*` tag.
+
 ### Running
 
 ```bash
