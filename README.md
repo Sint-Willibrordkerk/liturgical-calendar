@@ -438,8 +438,16 @@ git tag v3.6.0 && git push origin v3.6.0
 ```
 
 The release workflow generates the propers from the pinned commit, runs the
-tests, and publishes all the packages to npm. It needs an `NPM_TOKEN` secret
-that may publish them.
+tests, and stages all the packages on npm. A staged version is not public until
+a maintainer approves it with 2FA:
+
+```bash
+npm stage list @sint-willibrordkerk/liturgical-calendar
+npm stage approve <stage-id> # once for each package
+```
+
+It stages through npm's trusted publishing: each package trusts this
+repository's `release.yml` to stage publish, with no environment.
 
 ### Running
 

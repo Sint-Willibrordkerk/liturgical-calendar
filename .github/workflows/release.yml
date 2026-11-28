@@ -1,14 +1,16 @@
 name: Release
 
-# Pushing the tag `v<version>` publishes the calendar and every language
-# package at that version, generated from the pinned sources and tested first.
+# Pushing the tag `v<version>` stages the calendar and every language package
+# at that version on npm, generated from the pinned sources and tested first.
+# A staged version is not public until a maintainer approves it with 2FA:
+# `npm stage list`, then `npm stage approve <stage-id>` for each package.
 on:
   push:
     tags: ["v*"]
 
 permissions:
   contents: read
-  # For the provenance npm records with each package.
+  # For trusted publishing, and the provenance npm records with each package.
   id-token: write
 
 concurrency:
@@ -16,7 +18,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  publish:
+  stage:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -36,19 +38,17 @@ jobs:
       - name: The built packages generate a calendar
         run: node scripts/smoke.mjs
 
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          registry-url: https://registry.npmjs.org
+      # pnpm packs, so `workspace:` versions are written out; npm stages, which
+      # pnpm cannot. Staging and trusted publishing need npm 11.
+      - name: Pack the calendar and the languages
+        run: |
+          pnpm pack --pack-destination "$RUNNER_TEMP/packs"
+          pnpm --filter "./languages/*" exec pnpm pack --pack-destination "$RUNNER_TEMP/packs"
 
-      - name: Publish the calendar
-        run: pnpm publish --access public --no-git-checks
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-          NPM_CONFIG_PROVENANCE: "true"
+      - run: npm install --global npm@11.16.0
 
-      - name: Publish the languages
-        run: pnpm --filter "./languages/*" publish --access public --no-git-checks
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-          NPM_CONFIG_PROVENANCE: "true"
+      - name: Stage them on npm
+        run: |
+          for tarball in "$RUNNER_TEMP"/packs/*.tgz; do
+            npm stage publish "$tarball" --access public --provenance
+          done
