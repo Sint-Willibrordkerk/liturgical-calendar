@@ -16,6 +16,11 @@
  * days and beside every language's stores (`data-version`): the builds carry
  * it into the packages, and the calendar refuses stores keyed to other days.
  *
+ * The Ordo Missae is read from the sources beside the days, into
+ * `.divinum-officium/ordo/`: its structure, the same in every language, goes
+ * with the days (`assets/mass-propers/Ordo/`) and is part of their version;
+ * each language's words for it go with its stores, as `ordo.yml`.
+ *
  * A language the pipeline produces but that has no package is reported rather
  * than dropped: it needs a `languages/<code>/package.json` before it can ship.
  */
@@ -25,6 +30,10 @@ import { consola } from "consola";
 import { DATA_VERSION_FILE, daysVersion } from "./assets.mjs";
 
 const SOURCE = ".divinum-officium/step12";
+/** Where the pipeline writes the Ordo Missae, read from the sources apart from the days. */
+const ORDO_SOURCE = ".divinum-officium/ordo";
+/** The tree of the Ordo's structure, filed with the days. */
+const ORDO_TREE = "Ordo";
 const PACKAGES = "languages";
 
 /** The trees of days the pipeline writes once, beside the languages. */
@@ -78,15 +87,24 @@ async function main() {
     process.exit(1);
   }
 
-  // The days, keys only, bundled with the calendar for every language.
+  if (!(await exists(join(ORDO_SOURCE, ORDO_TREE)))) {
+    consola.error(
+      `${ORDO_SOURCE} does not exist. The Ordo is read from the sources: run the whole pipeline, pnpm pipeline`
+    );
+    process.exit(1);
+  }
+
+  // The days, keys only, bundled with the calendar for every language, and the
+  // structure of the Ordo beside them.
   await rm(DAYS, { recursive: true, force: true });
   for (const tree of DAY_TREES) {
     await cp(join(SOURCE, tree), join(DAYS, tree), { recursive: true });
   }
+  await cp(join(ORDO_SOURCE, ORDO_TREE), join(DAYS, ORDO_TREE), { recursive: true });
   await report("days", DAYS);
 
   // What the days are, for the stores copied below to be held to.
-  const dataVersion = daysVersion(DAY_TREES.map((tree) => join(DAYS, tree)));
+  const dataVersion = daysVersion([...DAY_TREES, ORDO_TREE].map((tree) => join(DAYS, tree)));
   await writeFile(join(DAYS, DATA_VERSION_FILE), `${dataVersion}\n`, "utf-8");
   consola.info(`days of version ${dataVersion}`);
 
@@ -109,6 +127,10 @@ async function main() {
       recursive: true,
       filter: (src) => !isMartyrology(src, code),
     });
+    // The language's words for the Ordo, keyed to its structure.
+    if (await exists(join(ORDO_SOURCE, code, "ordo.yml"))) {
+      await cp(join(ORDO_SOURCE, code, "ordo.yml"), join(target, "ordo.yml"));
+    }
     await writeFile(join(pkg, "assets", "mass-propers", DATA_VERSION_FILE), `${dataVersion}\n`, "utf-8");
     await report(code, target);
 

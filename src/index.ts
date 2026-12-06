@@ -3,6 +3,7 @@ import { calendarOf } from "./generate";
 
 export { type Language } from "./language";
 export type { Options } from "./generate";
+export type { OrdoOptions } from "./ordo";
 export type {
   Calendar,
   Color,
@@ -11,6 +12,11 @@ export type {
   LiturgicalDay,
   Martyrologium,
   Officium,
+  OrdoLinea,
+  OrdoMissae,
+  OrdoPars,
+  OrdoPersona,
+  OrdoSegmentum,
   Season,
 } from "./types";
 

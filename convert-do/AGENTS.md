@@ -226,8 +226,9 @@ base language's (`withBaseStructure`), read from the same input tree.
   `{ antiphon, verse }`, readings into `{ ref, verses }`. The alleluia becomes a
   section of its own rather than sitting under the gradual, and `gradualep` is
   renamed `alleluiap`. A trailing `Alleluja` is stripped from every chant.
-  `rule` is cleaned up (Gloria/Credo removed; `Prefatio=X` lifted out into a
-  `prefatio` key, a trailing `(rubrica …)` read as its condition).
+  `rule` is cleaned up: `Prefatio=X` is lifted out into a `prefatio` key (a
+  trailing `(rubrica …)` read as its condition, and `Prefatio1960=X` said under
+  the published rubric), and the lines that change the Ordo into a `regula`.
 - `commemoratio-*` sections stay as lines: step 10 reads their `!Pro` line.
 - A Matins homily — the Gospel, `_`, the homily — becomes the homily with
   `evangelium` beside it (`linesToHomily`).
@@ -334,6 +335,22 @@ base language's (`withBaseStructure`), read from the same input tree.
   one (`publishMartyrology`): `Martyrologium/<MM-DD>.yml` (`titulus`, `elogia`),
   `mobile.yml` (the movable days' announcements) and `conclusio.yml`. It is
   reduced to the rubric in force here, so no conditions survive into it.
+
+---
+
+## The Ordo Missae
+
+[`ordo.ts`](ordo.ts) reads `missa/<language>/Ordo/` — `Ordo.txt`,
+`Prayers.txt`, `Prefationes.txt`, `Communio.txt` — straight from the sources,
+apart from the steps, whenever step 0 reads them, and writes
+`.divinum-officium/ordo/`: the structure, from the base language, under
+`Ordo/ordo.yml`, and each language's words under `<code>/ordo.yml`, matched to
+the structure segment by segment. `copy-mass-propers` files the structure with
+the days and the words with each language's stores.
+
+The lines of a day's `[Rule]` that change its Ordo are lifted by step 5 into a
+`regula` (`RULE_TOKENS`), borrowed with the rule it came from, and published
+with the day.
 
 ---
 

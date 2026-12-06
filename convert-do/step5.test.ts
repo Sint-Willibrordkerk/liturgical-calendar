@@ -448,10 +448,46 @@ describe("step5 missa structuring", () => {
     expect(out.alleluia).toEqual({ ref: "", text: "" });
   });
 
-  it("rule: drops Gloria/Credo and lifts Prefatio", () => {
+  it("rule: lifts Gloria/Credo into the regula and Prefatio into its own key", () => {
     expect(transformRule(["Gloria", "Credo", "Prefatio=De Trinitate", "keep"])).toEqual(
-      { rule: ["keep"], prefatio: "de trinitate" }
+      { rule: ["keep"], prefatio: "de trinitate", regula: ["gloria", "credo"] }
     );
+  });
+
+  it("rule: reads the lines that shape the Ordinary as regula tokens", () => {
+    expect(
+      transformRule([
+        "no Gloria",
+        "CredoDA",
+        "Benedicamus Domino",
+        "no Benedictio",
+        "no Ultima Evangelium",
+        "no Pax",
+        "no Qui dixisti",
+        "ter miserere",
+        "omit commemoratio incipit",
+        "Full text",
+        "Suffr=Maria1;Ecclesiæ,Papa;;",
+      ]).regula
+    ).toEqual([
+      "non-gloria",
+      "non-credo",
+      "benedicamus-domino",
+      "non-benedictio",
+      "non-ultimum-evangelium",
+      "non-pax",
+      "non-qui-dixisti",
+      "ter-miserere",
+      "omitte-commemoratio",
+      "omitte-incipit",
+      "textus-plenus",
+    ]);
+  });
+
+  it("rule: says the 1960 preface under the published rubric", () => {
+    const out = transform({ rule: [v(["Gloria", "Prefatio=Nat", "Prefatio1960=Trinitate"])] });
+    expect(out.prefatio).toEqual([v("trinitate", ["1962"]), v("nat")]);
+    expect(out.regula).toEqual([v(["gloria"])]);
   });
 
   it("transform structures each variant and emits prefatio alongside rule", () => {
@@ -463,6 +499,7 @@ describe("step5 missa structuring", () => {
     expect(out.oratio).toEqual([v({ text: "Deus", closure: "Per Dominum" })]);
     expect(out.rule).toEqual([v([])]);
     expect(out.prefatio).toEqual([v("communis")]);
+    expect(out.regula).toEqual([v(["gloria"])]);
     expect(out.name).toEqual([v(["Something"])]);
   });
 

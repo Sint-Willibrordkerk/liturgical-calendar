@@ -31,8 +31,10 @@ import { STEP_EXT, stripStepExt, parseStep, stringifyStep } from "./lib/serializ
  * The Office's proper texts — antiphons, psalmody, hymns, chapters,
  * responsories, versicles — are structured by their kind (see `lib/office`).
  *
- * Also cleans the `rule` array (drops Gloria/Credo, lifts `Prefatio=X` into a
- * `prefatio` key). Any other key passes through unchanged.
+ * Also cleans the `rule` array: `Prefatio=X` is lifted into a `prefatio` key,
+ * and the lines that shape the Ordinary of the day's Mass — Gloria, Credo,
+ * the dismissal, the blessing — into a `regula` key (see `RULE_TOKENS`). Any
+ * other key passes through unchanged.
  */
 export type Step5Output = { [key: string]: unknown };
 
@@ -83,6 +85,48 @@ function matinsLines(lines: unknown): unknown {
 const LECTIO_INTRODUCTION = /^\s*(Léctio|Lectio|Sequéntia|Sequentia)\s+.+$/i;
 const ALLELUIA_CUE = /\s*,?\s*Allel[uú][ji]a\s*,?\s*Allel[uú][ji]a\.?\s*$/i;
 const PREFATIO_PREFIX = /^Prefatio\s*=\s*(.+)$/i;
+/** The preface the 1960 rubrics say in place of the day's: `Prefatio1960=Trinitate`. */
+const PREFATIO_1960_PREFIX = /^Prefatio1960\s*=\s*(.+)$/i;
+
+/**
+ * The lines of a day's `[Rule]` that shape the Ordinary of its Mass, and the
+ * token each is published as in the day's `regula`. The calendar reads them to
+ * say which fixed prayers the day's Mass says (see `src/ordo.ts`); a day that
+ * says nothing of one takes the rubrics' rule for its kind of day.
+ *
+ * `CredoDA` is the Credo the 1960 rubrics took away from a day that had it;
+ * the published rubric is that one, so it is read as no Credo.
+ */
+export const RULE_TOKENS: readonly [RegExp, string][] = [
+  [/^Gloria$/i, "gloria"],
+  [/^no Gloria$/i, "non-gloria"],
+  [/^Credo$/i, "credo"],
+  [/^(no Credo|CredoDA)$/i, "non-credo"],
+  [/^Benedicamus Domino$/i, "benedicamus-domino"],
+  [/^no Benedictio$/i, "non-benedictio"],
+  [/^no Ultima Evangelium$/i, "non-ultimum-evangelium"],
+  [/^no Pax$/i, "non-pax"],
+  [/^no Qui dixisti$/i, "non-qui-dixisti"],
+  [/^ter miserere$/i, "ter-miserere"],
+  [/^Full text$/i, "textus-plenus"],
+  [/^omit\s+(.+)$/i, "omitte"],
+];
+
+/**
+ * The token a rule line is published as in `regula`, or undefined for a line
+ * that does not shape the Ordinary. `omit X Y` omits each part it names, as
+ * `omitte-x` and `omitte-y`.
+ */
+export function ruleTokens(line: string): string[] {
+  const s = line.trim().replace(/;$/, "");
+  for (const [pattern, token] of RULE_TOKENS) {
+    const m = s.match(pattern);
+    if (!m) continue;
+    if (token !== "omitte") return [token];
+    return m[1]!.trim().toLowerCase().split(/\s+/).map((part) => `omitte-${part}`);
+  }
+  return [];
+}
 
 /**
  * The readings of Matins: `lectio1` … `lectio9`, plus the `…-in-N-loco` forms
@@ -608,16 +652,33 @@ export function linesToGraduale(lines: unknown): {
   };
 }
 
-/** Drop Gloria/Credo; lift `Prefatio=X` out as a lowercase `prefatio` value. */
+/**
+ * Lift `Prefatio=X` out as a lowercase `prefatio` value, the preface the 1960
+ * rubrics name (`Prefatio1960=X`) apart as `prefatio1960`, and the lines that
+ * shape the Ordinary as `regula` tokens. The rest of the rule stays.
+ */
 export function transformRule(value: unknown): {
   rule: unknown;
   prefatio: string | undefined;
+  prefatio1960?: string;
+  regula?: string[];
 } {
   if (!Array.isArray(value)) return { rule: value, prefatio: undefined };
   let prefatio: string | undefined = undefined;
+  let prefatio1960: string | undefined = undefined;
+  const regula: string[] = [];
   const rule = value.filter((item) => {
     const s = typeof item === "string" ? item : String(item);
-    if (s === "Gloria" || s === "Credo") return false;
+    const tokens = ruleTokens(s);
+    if (tokens.length > 0) {
+      regula.push(...tokens);
+      return false;
+    }
+    const in1960 = s.match(PREFATIO_1960_PREFIX);
+    if (in1960) {
+      prefatio1960 = in1960[1]!.trim().replace(/;$/, "").toLowerCase();
+      return false;
+    }
     const m = s.match(PREFATIO_PREFIX);
     if (m) {
       prefatio = m[1]!.trim().toLowerCase();
@@ -625,7 +686,12 @@ export function transformRule(value: unknown): {
     }
     return true;
   });
-  return { rule, prefatio };
+  return {
+    rule,
+    prefatio,
+    ...(prefatio1960 === undefined ? {} : { prefatio1960 }),
+    ...(regula.length === 0 ? {} : { regula: [...new Set(regula)] }),
+  };
 }
 
 function stripLectioIntroduction(text: string): string {
@@ -707,9 +773,20 @@ export function transform(obj: Record<string, unknown>): Step5Output {
       }
       const ruleVariants: { value: unknown; condition: string[] }[] = [];
       const prefatioVariants: { value: string; condition: string[] }[] = [];
+      const regulaVariants: { value: string[]; condition: string[] }[] = [];
       for (const variant of value) {
-        const { rule, prefatio } = transformRule(variant.value);
+        const { rule, prefatio, prefatio1960, regula } = transformRule(variant.value);
         ruleVariants.push({ value: rule, condition: variant.condition });
+        if (regula !== undefined) {
+          regulaVariants.push({ value: regula, condition: variant.condition });
+        }
+        if (prefatio1960 !== undefined) {
+          // Said under the 1960 rubrics alone, the ones published.
+          prefatioVariants.push({
+            value: prefatio1960,
+            condition: [...new Set([...variant.condition, ...getIncludesExcludes("rubrica 1960")[0]!.includes])],
+          });
+        }
         if (prefatio !== undefined) {
           // A trailing `(…)` names the rubric the preface is said under —
           // `Prefatio=Cord (rubrica divino)`. Left in, it would become part of
@@ -729,6 +806,7 @@ export function transform(obj: Record<string, unknown>): Step5Output {
       }
       result.rule = ruleVariants;
       if (prefatioVariants.length) result.prefatio = prefatioVariants;
+      if (regulaVariants.length) result.regula = regulaVariants;
       continue;
     }
     // The Office's own texts, structured by what they are; a section whose
