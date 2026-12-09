@@ -69,11 +69,11 @@ const MASS_SECTIONS = new Set([
  * Kept alongside, but not enough on their own: nearly every document has them.
  *
  * `rule` is deliberately absent. It describes how the Office of a day is
- * observed, and step 5 has already lifted `prefatio` out of it; past that
- * nothing in the propers refers to it, so it is dropped here rather than
- * published.
+ * observed, and step 5 has already lifted out of it what the Mass needs — the
+ * `prefatio`, and the `regula` that shapes the Ordinary; past that nothing in
+ * the propers refers to it, so it is dropped here rather than published.
  */
-const SUPPORTING_SECTIONS = new Set(["title", "name", "prefatio"]);
+const SUPPORTING_SECTIONS = new Set(["title", "name", "prefatio", "regula"]);
 
 /** The Office's sections proper, published in the order of the Hours. */
 const OFFICE = new Set(OFFICE_SECTIONS);
@@ -136,6 +136,7 @@ const SECTION_ORDER = [
   "offertorium",
   "secreta",
   "prefatio",
+  "regula",
   "communio",
   "postcommunio",
   "ultima-evangelium",

@@ -7,6 +7,7 @@
  * exactly what its type says: a field of the settling cannot reach it, and a
  * field added to the type must be given here before this compiles.
  */
+import { withoutRule } from "./ordo";
 import type { Commemoration, LiturgicalDay, WorkingCommemoration, WorkingDay } from "./types";
 
 /** Every field of `T`, named: one left out does not compile. */
@@ -27,7 +28,7 @@ function publishCommemoration(settled: WorkingCommemoration): Commemoration {
     // Every day of the calendar has a type: it is checked as the calendar loads.
     type: settled.type!,
     liturgicalClass: settled.liturgicalClass,
-    mass: settled.mass,
+    mass: withoutRule(settled.mass),
   });
 }
 
@@ -39,8 +40,9 @@ export function publish(settled: WorkingDay): LiturgicalDay {
     type: settled.type!,
     liturgicalClass: settled.liturgicalClass,
     color: settled.color,
-    mass: settled.mass,
+    mass: withoutRule(settled.mass),
     officium: settled.officium,
+    ordo: settled.ordo,
     season: settled.season,
     alternativeColor: settled.alternativeColor,
     // No commemorations is no list of them.

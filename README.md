@@ -104,6 +104,8 @@ they fall, each with its id — but no day carries a Mass or a title.
   [The Martyrology](#the-martyrology).
 - `officium` (boolean): give each day the propers of its Office; see
   [The Office](#the-office).
+- `ordo` (boolean, or `{ sollemnis: true }`): give each day the Ordo Missae,
+  the fixed prayers of its Mass; see [The Ordo Missae](#the-ordo-missae).
 
 ### With Local Propers
 
@@ -190,6 +192,7 @@ type LiturgicalDay = Commemoration & {
   commemorations?: Commemoration[]; // absent where there are none
   martyrologium?: Martyrologium;
   officium?: Officium;
+  ordo?: OrdoMissae;
 };
 ```
 
@@ -288,6 +291,45 @@ Divinum Officium prints — *Upon the 21st day of January, were born into the
 better life* — and its date line names the date in English rather than the
 Roman reckoning. It adds about half a megabyte to each package that has it and
 a few kilobytes to each day, which is why it is left out unless asked for.
+
+### The Ordo Missae
+
+Ask for it and each day carries the fixed prayers of its Mass, from the prayers
+at the foot of the altar to the Last Gospel, as that day says them, with its
+propers in their places:
+
+```javascript
+const calendar = generateCalendar({ year: 2026, languages: [nl, la], ordo: true });
+const ordo = calendar[12][8].ordo;
+console.log(ordo.map((part) => part.titulus)); // ["Incipit", "Introitus", "Kyrie", …, "Conclusio", "Orationes Leonis XIII"]
+```
+
+```typescript
+type OrdoMissae = OrdoPars[];
+type OrdoPars = { titulus?: string; segmenta: OrdoSegmentum[]; fallback?: Fallback };
+type OrdoSegmentum =
+  | { lineae: OrdoLinea[]; fallback?: Fallback } // the Ordo's own words
+  | { proprium: string }; // the day's proper of that section, in `mass`
+type OrdoLinea =
+  | { rubrica: string } // what the priest does
+  | { titulus: string } // a heading within a part: "Gloria", "Secreta"
+  | { verba: string } // the words of consecration
+  | { text: string; persona?: "V" | "R" | "S" | "M" | "D" | "O" };
+```
+
+The day settles which parts are said: the Gloria and the Credo, the Preface
+(the Mass's own, or its season's), the Communicantes and Hanc igitur of
+Christmas, the Epiphany, Easter, the Ascension and Pentecost, the dismissal,
+a Requiem's changes, and what Passiontide leaves out. It does so by the
+rubrics' rule for its kind of day, and by its own rule where the sources give
+one. A rubric within a text stands in parentheses, and `✠` marks the sign of
+the cross.
+
+It is a low Mass, with the prayers after it, unless `{ sollemnis: true }` asks
+for a solemn one, with incensation and the Asperges on Sundays. Every language
+gives the same segments in the same order, so a translation can be set beside
+the Latin. Good Friday and the Easter Vigil are rites of their own, and carry
+none.
 
 ### The Office
 
