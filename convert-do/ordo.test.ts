@@ -11,6 +11,7 @@ import {
   readSections,
   slug,
   structureOf,
+  withSpeakers,
   withTerMiserere,
 } from "./ordo";
 
@@ -266,6 +267,13 @@ describe("helpers", () => {
   it("keys a heading", () => {
     expect(slug("Præfatio")).toBe("praefatio");
     expect(slug("Preparatio Communionis ")).toBe("preparatio-communionis");
+  });
+
+  it("reads a language's speaker letters as the Latin's", () => {
+    expect(withSpeakers("P. The Lord be with you.\nS. And with thy spirit.\nA. Amen.\nV. x", { A: "O", P: "S", S: "M" })).toBe(
+      "S. The Lord be with you.\nM. And with thy spirit.\nO. Amen.\nV. x",
+    );
+    expect(withSpeakers("S. Kýrie", undefined)).toBe("S. Kýrie");
   });
 
   it("repeats the second petition of the Agnus Dei as the third", () => {

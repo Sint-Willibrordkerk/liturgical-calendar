@@ -348,6 +348,10 @@ apart from the steps, whenever step 0 reads them, and writes
 the structure segment by segment. `copy-mass-propers` files the structure with
 the days and the words with each language's stores.
 
+The speaker letters are the Latin's (`S.` the priest, `M.` the server, `O.`
+all). A language that writes others — English: `P.`, `S.`, `A.` in `Ordo.txt`
+and `Communio.txt` — is read through `SPEAKERS` (`withSpeakers`) first.
+
 The lines of a day's `[Rule]` that change its Ordo are lifted by step 5 into a
 `regula` (`RULE_TOKENS`), borrowed with the rule it came from, and published
 with the day.

@@ -542,6 +542,23 @@ const ORDO_LANGUAGES: [string, string][] = [
   ["English", "en"],
 ];
 
+/**
+ * Who a language's speaker letters name, where they are not the Latin's: the
+ * English Ordo and Communion write `P.` for the priest, `S.` for the server and
+ * `A.` for all, where the Latin writes `S.`, `M.` and `O.`.
+ */
+const SPEAKERS: Record<string, Record<string, Persona>> = {
+  en: { A: "O", P: "S", S: "M" },
+};
+
+/** The text with its speaker letters read as the Latin's, all in one pass. */
+export function withSpeakers(text: string, speakers: Record<string, Persona> | undefined): string {
+  if (speakers === undefined) return text;
+  return text.replace(/^([A-Z])\.(?=\s)/gm, (whole, letter: string) =>
+    speakers[letter] === undefined ? whole : `${speakers[letter]}.`,
+  );
+}
+
 /** The base language, whose Ordo gives the structure. */
 const BASE = "la";
 
@@ -561,7 +578,7 @@ export async function convertOrdo(base: string, output: string = ORDO_OUTPUT): P
   const read = Object.fromEntries(
     ORDO_LANGUAGES.flatMap(([folder, code]) => {
       const ordo = readSource(base, folder, "Ordo.txt");
-      return ordo === undefined ? [] : [[code, { folder, parts: readOrdo(ordo) }]];
+      return ordo === undefined ? [] : [[code, { folder, parts: readOrdo(withSpeakers(ordo, SPEAKERS[code])) }]];
     }),
   );
   const baseRead = read[BASE];
@@ -577,7 +594,7 @@ export async function convertOrdo(base: string, output: string = ORDO_OUTPUT): P
       ...ordoTexts(baseRead.parts, keys, parts),
       preces: precesOf(
         readSections(readSource(base, folder, "Prayers.txt") ?? ""),
-        readSource(base, folder, "Communio.txt"),
+        withSpeakers(readSource(base, folder, "Communio.txt") ?? "", SPEAKERS[code]) || undefined,
       ),
       ...prefationesOf(readSections(readSource(base, folder, "Prefationes.txt") ?? "")),
     };
