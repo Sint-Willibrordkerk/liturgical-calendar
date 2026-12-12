@@ -79,6 +79,20 @@ own or takes from its common — hymns, antiphons, lessons, responsories,
 chapters, versicles — not the Hours assembled.
 _Avoid_: breviary (for the texts of a day), divine office in lowercase, liturgy of the hours (a 1971 term)
 
+**Ordo Missae**:
+The fixed prayers of the Mass, from the prayers at the foot of the altar to the
+Last Gospel, with the day's propers in their places. A day says the Ordo as its
+kind of day and its own **Rule** require: with or without Gloria and Credo,
+with its Preface, the Communicantes of its season, its dismissal. Its rubrics
+are part of it.
+_Avoid_: ordinary (for the whole Ordo: the Ordinary is its sung parts), order of Mass, canon (one part of it)
+
+**Rule**:
+The lines of a day's `[Rule]` in the sources that change its Ordo — *Gloria*,
+*no Credo*, *Benedicamus Domino*, *omit incipit* — published with its Mass as
+its `regula` and read by the calendar; never published on the day.
+_Avoid_: rubric (a rubric is an instruction in the text)
+
 **Local Proper**:
 The calendar of a diocese, region, church or congregation, filling the slots
 the base calendar leaves for it; it names the color of its own days and is

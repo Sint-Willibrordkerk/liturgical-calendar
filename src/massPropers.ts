@@ -146,8 +146,12 @@ export function isBeforeEaster(date: Date, easter: Date): boolean {
   return day >= SEPTUAGESIMA && day < 0;
 }
 
-/** Keys that name the celebration rather than carrying its text. */
-export const DESIGNATION_KEYS = new Set(["title", "name", "prefatio"]);
+/**
+ * Keys that name the celebration, or say how its Mass is said, rather than
+ * carrying its text: the `regula` names the lines of the day's rule that shape
+ * the Ordinary (see `ordo.ts`).
+ */
+export const DESIGNATION_KEYS = new Set(["title", "name", "prefatio", "regula"]);
 
 /** Rewrite every text a proper holds, leaving what designates the day alone. */
 function mapTexts(

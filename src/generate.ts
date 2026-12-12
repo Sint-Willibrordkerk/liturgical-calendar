@@ -12,6 +12,7 @@ import { applyFerialMass } from "./ferias";
 import { applyResumedSundays } from "./resumedSundays";
 import { applyCommemorations } from "./commemorations";
 import { applyPropers } from "./propers";
+import { applyOrdo, type OrdoOptions } from "./ordo";
 import { nameDays } from "./naming";
 import { applyMartyrology } from "./martyrology";
 import { NO_LANGUAGE, languageProblems, type Language } from "./language";
@@ -35,6 +36,14 @@ export type Options = {
    * day, so they are left out unless asked for.
    */
   officium?: boolean;
+  /**
+   * Give each day the Ordo Missae — the fixed prayers of its Mass, as the day
+   * says them, with its propers in their places — in the language passed in.
+   * It runs to tens of kilobytes a day, so it is left out unless asked for.
+   * `{ sollemnis: true }` gives it as a solemn Mass is celebrated, with deacon
+   * and subdeacon; otherwise it is a low Mass.
+   */
+  ordo?: boolean | OrdoOptions;
 };
 
 /**
@@ -68,6 +77,7 @@ export function calendarOf(assets: Assets) {
     languages = [],
     martyrologium,
     officium,
+    ordo,
   }: Options = {}): Calendar => {
     const mismatched = languageProblems(languages, assets.dataVersion);
     if (mismatched.length > 0) throw new Error(mismatched.join("\n"));
@@ -85,6 +95,7 @@ export function calendarOf(assets: Assets) {
     // What the languages say of them.
     const translations = loadTranslations(languages);
     applyPropers(assets, calendar, year, languages, { officium: officium === true });
+    if (ordo) applyOrdo(assets, calendar, year, languages, ordo === true ? {} : ordo);
     if (martyrologium) {
       const asked = (languages[0] ?? NO_LANGUAGE).code;
       applyMartyrology(calendar, year, martyrologySources(languages), asked);

@@ -68,6 +68,12 @@ export type RawMassProper = {
   /** The sections said in another language than the one asked for. */
   fallback?: Fallback;
   prefatio?: string;
+  /**
+   * The lines of the day's rule that shape the Ordinary of its Mass —
+   * `gloria`, `non-credo`, `benedicamus-domino` … — as the sources give them.
+   * Read to settle the day's `ordo`, and not published.
+   */
+  regula?: string[];
   introitus?: { antiphon?: RawVerse; verse?: RawVerse };
   oratio?: { text?: string; closure?: string };
   lectio?: RawReading;
@@ -136,6 +142,53 @@ export type Commemoration = {
   mass?: RawMassProper;
 };
 
+/**
+ * Who says a line of the Ordo: the versicle and its response, the priest, the
+ * server, the deacon, or all present.
+ */
+export type OrdoPersona = "V" | "R" | "S" | "M" | "D" | "O";
+
+/**
+ * A line of the Ordo: what the priest does (`rubrica`), a heading within a
+ * part (`titulus`), the words of consecration (`verba`), or what is said
+ * (`text`), by whom where the sources say so. A text may carry a rubric in
+ * parentheses — *(Percutit sibi pectus)* — to be set apart as the rubrics are.
+ * `✠` marks the sign of the cross.
+ */
+export type OrdoLinea =
+  | { rubrica: string }
+  | { titulus: string }
+  | { verba: string }
+  | { text: string; persona?: OrdoPersona };
+
+/**
+ * A segment of a part: lines of the Ordo, or the place of the day's proper of
+ * the section named — `introitus`, `oratio`, `lectio`, `graduale` (with the
+ * Alleluia, the tract or the sequence the day sings), `evangelium`,
+ * `offertorium`, `secreta`, `communio`, `postcommunio` or
+ * `ultima-evangelium` — which is in `mass`. Lines said in a fallback language
+ * name it in `fallback`. Every language gives the same segments in the same
+ * order, so two can be set side by side.
+ */
+export type OrdoSegmentum =
+  | { lineae: OrdoLinea[]; fallback?: Fallback }
+  | { proprium: string };
+
+/** A part of the Mass — Incipit, Kyrie, Canon … — with its heading in the language. */
+export type OrdoPars = {
+  titulus?: string;
+  segmenta: OrdoSegmentum[];
+  fallback?: Fallback;
+};
+
+/**
+ * The Ordo Missae of a day: the fixed prayers of its Mass, in order, as the
+ * day says them — with or without Gloria and Credo, with its Preface and the
+ * Communicantes of its season, the dismissal it takes, a Requiem's changes —
+ * and where its propers go.
+ */
+export type OrdoMissae = OrdoPars[];
+
 /** A day of the calendar as it is published. */
 export type LiturgicalDay = Commemoration & {
   /**
@@ -144,6 +197,12 @@ export type LiturgicalDay = Commemoration & {
    * commemoration carries none.
    */
   officium?: Officium;
+  /**
+   * The Ordo Missae of the day's Mass, its propers in their places. Present
+   * only when asked for, and only on a day with a Mass said by the Ordo: Good
+   * Friday and the Easter Vigil are rites of their own.
+   */
+  ordo?: OrdoMissae;
   /** The days commemorated with the day kept. Absent where there are none. */
   commemorations?: Commemoration[];
   /** The season the day falls in. */

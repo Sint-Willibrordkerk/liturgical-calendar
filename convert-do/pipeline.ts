@@ -27,6 +27,7 @@ import { run as runStep9 } from "./step9.js";
 import { run as runStep10 } from "./step10.js";
 import { run as runStep11 } from "./step11.js";
 import { run as runStep12 } from "./step12.js";
+import { convertOrdo, ORDO_OUTPUT } from "./ordo.js";
 import { runBatched } from "./lib/batch.js";
 import { parseStep, stringifyStep } from "./lib/serialize.js";
 import { PINNED_SOURCE, requirePinnedSource } from "./lib/source.js";
@@ -243,6 +244,13 @@ export async function runPipeline(
     );
     const { processed } = await executePipeline(fromStep, streamingTo, outputDir, force);
     consola.success(`Streaming pipeline done: ${processed} files.`);
+  }
+
+  // The Ordo Missae is read from the sources apart from the days, in one pass,
+  // whenever they are read.
+  if (fromStep === 0 && DIVINUM_OFFICIUM_BASE) {
+    const languages = await convertOrdo(DIVINUM_OFFICIUM_BASE);
+    consola.success(`Ordo Missae → ${ORDO_OUTPUT} (${languages.join(", ")})`);
   }
 
   // Batch portion (steps STREAMING_MAX_STEP+1 .. toStep).

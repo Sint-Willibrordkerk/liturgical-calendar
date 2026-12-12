@@ -70,7 +70,7 @@ export const LINE_RULES: BorrowRules = {
  */
 export const KEYED_RULES: BorrowRules = {
   massPropers: new Set([...MASS_PROPERS, "alleluia", "alleluiap"]),
-  liftedFrom: { alleluia: "graduale", prefatio: "rule" },
+  liftedFrom: { alleluia: "graduale", prefatio: "rule", regula: "rule" },
   withheldFrom: WITHHELD_FROM,
 };
 
