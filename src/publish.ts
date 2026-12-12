@@ -45,6 +45,7 @@ export function publish(settled: WorkingDay): LiturgicalDay {
     ordo: settled.ordo,
     season: settled.season,
     alternativeColor: settled.alternativeColor,
+    votive: settled.votive === undefined ? undefined : true,
     // No commemorations is no list of them.
     commemorations:
       settled.commemorations.length > 0

@@ -16,6 +16,8 @@ import type { Martyrology, MartyrologyDay } from "../martyrology";
 
 export type { RawMassProper };
 import { calendarSchema, properSchema } from "./assert/calendarData";
+import { votiveCatalogSchema } from "./assert/votiveData";
+import type { VotiveCatalog } from "../types";
 import type { LocalProper } from "./insertPropers";
 
 /**
@@ -28,6 +30,20 @@ export function loadCalendar(
   propers: readonly LocalProper[] = []
 ): LoadedCalendar {
   const result = calendarSchema(propers).safeParse(loadAsset(assets, "calendar1962.yml"));
+  if (result.success) return result.data;
+  throw new Error(
+    result.error.issues
+      .map((issue) => [issue.path.join("."), issue.message].filter(Boolean).join(": "))
+      .join("\n")
+  );
+}
+
+/**
+ * The votive Masses the rubrics name, and the rules of their classes, from
+ * `votive.yml`. What is wrong is thrown, a line for each thing.
+ */
+export function loadVotiveCatalog(assets: Assets): VotiveCatalog {
+  const result = votiveCatalogSchema.safeParse(loadAsset(assets, "votive.yml"));
   if (result.success) return result.data;
   throw new Error(
     result.error.issues
@@ -170,6 +186,11 @@ function dayById(
     at("Sancti") ??
     at("Tempora");
   return data && typeof data === "object" ? (data as Record<string, unknown>) : undefined;
+}
+
+/** Whether a Mass is filed under `id` among the assets, in any language. */
+export function hasDay(assets: Assets, id: string, local?: string): boolean {
+  return dayById(assets, id, local) !== undefined;
 }
 
 /**

@@ -142,6 +142,7 @@ export type Commemoration = {
   mass?: RawMassProper;
 };
 
+
 /**
  * Who says a line of the Ordo: the versicle and its response, the priest, the
  * server, the deacon, or all present.
@@ -203,6 +204,12 @@ export type LiturgicalDay = Commemoration & {
    * Friday and the Easter Vigil are rites of their own.
    */
   ordo?: OrdoMissae;
+  /**
+   * True where the Mass said is a votive Mass, asked for in the options: the
+   * id, title, class, color and Mass are then the votive's, and the type that
+   * of the day it is said on, whose Office is still said.
+   */
+  votive?: boolean;
   /** The days commemorated with the day kept. Absent where there are none. */
   commemorations?: Commemoration[];
   /** The season the day falls in. */
@@ -401,11 +408,19 @@ export type WorkingCommemoration = Omit<Commemoration, "type" | "liturgicalClass
   naming?: { template: string; count: number };
   /** Set on the day kept alone, where its Office is asked for. */
   officium?: Officium;
+  /**
+   * Where the day's Office is read from when it is not where its Mass is: a
+   * votive Mass is said outside the order of the Office (n. 306), which stays
+   * that of the day.
+   */
+  officiumOf?: ProperReference;
+  /** Set where the Mass said is a votive Mass, with what it is of. */
+  votive?: { category: VotiveCategory };
 };
 
 /** A day of the calendar while it is being settled. */
 export type WorkingDay = WorkingCommemoration &
-  Omit<LiturgicalDay, keyof Commemoration | "commemorations"> & {
+  Omit<LiturgicalDay, keyof Commemoration | "commemorations" | "votive"> & {
     commemorations: WorkingCommemoration[];
   };
 
@@ -433,6 +448,8 @@ export type Commemorated = "privileged" | "ordinary" | "never";
  * are checked only once the calendar is merged.
  */
 export type Matcher = {
+  /** The day's id, as it is once its count and weekday are filled in. */
+  id?: string | string[];
   type?: string | string[];
   class?: number | number[];
   commemorated?: string | string[];
@@ -513,3 +530,60 @@ export type CalendarDay = {
 
 /** The calendar with its propers inserted, as a list of checked days. */
 export type LoadedCalendar = CalendarData & { days: CalendarDay[] };
+
+// Votive Masses
+
+/** What a votive Mass is of (n. 307). */
+export type VotiveCategory =
+  | "mysteries-of-the-lord"
+  | "blessed-virgin-mary"
+  | "angels"
+  | "saints"
+  | "ad-diversa";
+
+/**
+ * A kind of day a votive Mass may not be said on: by the day's own fields, as
+ * the calendar matches a day, or by the weekday its date falls on.
+ */
+export type VotiveMatcher = Matcher & { weekday?: Weekday | Weekday[] };
+
+/**
+ * The days the rubrics give a votive Mass: as the calendar writes a day's
+ * occurence, or the first such weekday of each month, or every one.
+ */
+export type VotiveOccurence =
+  | { monthly: Weekday }
+  | { weekly: Weekday }
+  | Occurence
+  | Occurence[];
+
+/** One votive Mass of the catalogue, keyed by its id. */
+export type VotiveMass = {
+  id: string;
+  category: VotiveCategory;
+  rubric: string;
+  /** The classes it may be said as (n. 325), the first unless another is asked for. */
+  classes: LiturgicalClass[];
+  /** The color it is said in (n. 323), worn in place of the day's own. */
+  color: Color;
+  /** The id its propers are filed under, where the propers carry them. */
+  mass?: string;
+  /** The days the rubrics give it; absent, it is said on the dates asked for. */
+  occurence?: VotiveOccurence;
+  /** Days it may not be said on, beyond those its class may not. */
+  excludedOn: VotiveMatcher[];
+};
+
+/** The days a class of votive Mass may be said on (nn. 328, 341, 384, 387). */
+export type VotiveClassRule = {
+  onDaysOfClass: LiturgicalClass[];
+  excludedOn: VotiveMatcher[];
+};
+
+/** The votive Masses the rubrics name, and the rules of their classes. */
+export type VotiveCatalog = {
+  classes: Record<LiturgicalClass, VotiveClassRule>;
+  /** What a votive of each class admits beside it (nn. 330b, 343b, 386b, 389b). */
+  admits: Record<LiturgicalClass, Admits>;
+  items: Record<string, VotiveMass>;
+};

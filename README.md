@@ -106,6 +106,9 @@ they fall, each with its id — but no day carries a Mass or a title.
   [The Office](#the-office).
 - `ordo` (boolean, or `{ sollemnis: true }`): give each day the Ordo Missae,
   the fixed prayers of its Mass; see [The Ordo Missae](#the-ordo-missae).
+- `votiveMasses` (VotiveMassRequest[]): the votive Masses said, on the days
+  the rubrics give them or on dates of your own; see
+  [Votive Masses](#votive-masses).
 
 ### With Local Propers
 
@@ -161,6 +164,113 @@ it. It is absent where everything is in the first language:
 Every language is a package the caller imports: the Dutch package carries no
 Latin.
 
+### Votive Masses
+
+A votive Mass is said outside the order of the Office (n. 306 of the general
+rubrics of the Missal), as a devotion or for an occasion, so none is said unless
+you ask for it. Ask by id, for the days the rubrics give it:
+
+```javascript
+generateCalendar({
+  year: 2026,
+  languages: [la],
+  votiveMasses: [
+    'sacratissimi-cordis-domini-nostri-jesu-christi', // every first Friday
+    'immaculati-cordis-beatae-mariae-virginis', // every first Saturday
+  ],
+});
+```
+
+Or give the dates it is said on, and the class it is said as, where the
+occasion decides them, as a wedding, the Forty Hours or a patronal feast does:
+
+```javascript
+votiveMasses: [
+  { id: 'pro-sponso-et-sponsa', dates: ['2026-06-13'] },
+  { id: 'sanctissimi-sacramenti', liturgicalClass: 2, dates: ['2026-03-12', '2026-03-13'] },
+  { id: 'in-anniversario-electionis-seu-consecrationis-episcopi', dates: ['21-09'] },
+  { id: 'domini-nostri-jesu-christi-summi-et-aeterni-sacerdotis', weekday: 'sabbato' },
+]
+```
+
+A request is an id alone, or an object with:
+
+- `id`: a votive of the catalogue below, or the id of any feast whose Mass is
+  said as a votive (nn. 308b, 309, 310a, 311), such as
+  `apostolorum-petri-et-pauli` or `angelorum-custodum`. A feast's Mass is said
+  in that feast's color.
+- `liturgicalClass` (1–4): the class it is said as (n. 325). It must be one the
+  votive may be said as. Without it, the catalogue's own class is used, or the
+  fourth for a feast's Mass (n. 388).
+- `dates`: the dates it is said on, in place of the days the rubrics give it.
+  `'DD-MM'` holds in every year, as the calendar writes a date. `'YYYY-MM-DD'`
+  or a `Date` holds in that year only. `{ date: 'easter', difference: n }` is
+  counted from Easter, and `'advent'` from the First Sunday of Advent.
+- `weekday`: for a votive said on the first of a weekday each month, or every
+  week, another weekday than the catalogue's. The Eternal High Priest may be
+  said on the first Thursday or the first Saturday (n. 385a).
+
+The class decides which days a votive may be said on:
+
+| Class | Said on days of | Never on | Admits |
+| --- | --- | --- | --- |
+| 1st (n. 328) | any class | nos. 1–8 of the table of precedence: Christmas, Easter, Pentecost, the triduum, the first-class feasts of the Lord, the Immaculate Conception and the Assumption, the vigil and octave day of Christmas, the first-class Sundays, Ash Wednesday and Holy Week, All Souls | privileged commemorations only |
+| 2nd (n. 341) | 2nd, 3rd, 4th class | — | one commemoration |
+| 3rd (n. 384) | 3rd, 4th class | — | two |
+| 4th (n. 387) | 4th class only | — | two |
+
+On a day that doesn't admit it, the votive isn't said and the day keeps its own
+Mass. This is never an error. If two votives fall on one day, the higher class
+is said; within the same class, the one listed first. Where the votive is said, its
+id, title, class, color and Mass take the day's place. `votive` is `true`, and
+`type` stays that of the day, whose Office is still said. A day of the first or
+second class it is said on is commemorated (nn. 330, 343). A day of the third or
+fourth class is not (n. 317). The Ordo says the Gloria and the Credo as the
+votive's class requires (nn. 330a, 343a, 386a, 389), not as the borrowed feast
+does.
+
+The catalogue (`assets/votive.yml`) holds the votives the rubrics name:
+
+| id | Class | Days | Rubric |
+| --- | --- | --- | --- |
+| `sacratissimi-cordis-domini-nostri-jesu-christi` | 3 (or 4, 2, 1) | first Friday | 385b |
+| `immaculati-cordis-beatae-mariae-virginis` | 3 (or 4, 2, 1) | first Saturday | 385c |
+| `domini-nostri-jesu-christi-summi-et-aeterni-sacerdotis` | 3 (or 4, 2, 1) | first Thursday | 385a |
+| `sanctorum-angelorum` | 4 (or 2, 1) | every Tuesday | 310b |
+| `rogationum` | 2 | 25 April, and the three days before the Ascension | 346 |
+| `solemnitas-externa-sacratissimi-cordis-domini-nostri-jesu-christi` | 2 | third Sunday after Pentecost | 358a |
+| `solemnitas-externa-sanctissimi-rosarii-beatae-mariae-virginis` | 2 | first Sunday of October | 358b |
+| `sanctissimae-trinitatis`, `sanctissimi-nominis-jesu`, `pretiosissimi-sanguinis-domini-nostri-jesu-christi`, `domini-nostri-jesu-christi-regis`, `sanctae-crucis`, `passionis-domini-nostri-jesu-christi`, `sanctae-familiae-jesu-mariae-joseph`, `spiritus-sancti` | 4 (or 2, 1) | dates given | 308a |
+| `sanctissimi-sacramenti` | 4 (or 3, 2, 1) | dates given: 2 for the Forty Hours, 1–3 at a Eucharistic congress | 308a, 335–353 |
+| `beatae-mariae-virginis` | 4 (or 2, 1) | dates given | 309a |
+| `in-dedicatione-ecclesiae` | 1 | dates given: the consecration of a church | 329a, 331 |
+| `in-anniversario-coronationis-papae`, `in-anniversario-electionis-seu-consecrationis-episcopi` | 2 | dates given | 362 |
+| `pro-re-gravi` | 2 | dates given | 366 |
+| `pro-fidei-propagatione` | 2 (or 4) | dates given | 369 |
+| `pro-sponso-et-sponsa` | 2, never on a Sunday | dates given | 378–381 |
+| `in-anniversario-nuptiarum` | 2, never on a Sunday | dates given | 382 |
+
+Other occasions the rubrics name take one of these Masses, or a feast's, at the
+class they give. Give the class with the dates. Examples: the external
+solemnity of a patron or titular feast (n. 360), the blessing of a church
+(n. 345), an extraordinary celebration (n. 340) or a parish occasion
+(nn. 371–372). These are all of the second class, or the first for the sung
+Mass of n. 340.
+
+Not done yet:
+
+- **Missing Mass texts.** The votive Masses the Missal gives a text of its own
+  have no propers yet. These are the Eternal High Priest, the Passion, the Holy
+  Spirit, the angels, Our Lady's seasonal votives, the wedding Mass, the Mass
+  for a grave matter, the dedication, and the Pope's and bishop's anniversaries.
+  The Divinum Officium pipeline reads only `Commune`, `Sancti` and `Tempora`, not
+  `Votive`. Those days carry the votive's id but no Mass.
+- **Impeded votives.** An impeded votive of the first or second class is not
+  added as a collect to the Mass of the day (n. 318). The anniversaries of the
+  Pope and the bishop are not moved when impeded (n. 363).
+- **Rogations in the Easter octave.** The greater litany is not moved when
+  25 April falls within the Easter octave.
+
 ### Calendar Structure
 
 The returned calendar is a nested object:
@@ -189,6 +299,7 @@ type LiturgicalDay = Commemoration & {
   seasonName?: string;
   colorName?: string;
   alternativeColorName?: string;
+  votive?: boolean; // true where a votive Mass asked for is said
   commemorations?: Commemoration[]; // absent where there are none
   martyrologium?: Martyrologium;
   officium?: Officium;
