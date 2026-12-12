@@ -24,7 +24,7 @@ const occurenceTypeSchema: z.ZodType<OccurenceType> = zRegex(
   "occurence type",
 );
 
-const occurenceSchema: z.ZodType<Occurence> = z.union([
+export const occurenceSchema: z.ZodType<Occurence> = z.union([
   occurenceTypeSchema,
   relativeDateSchema,
   z.object({
@@ -41,7 +41,7 @@ const occurenceSchema: z.ZodType<Occurence> = z.union([
  * or `$feria` where the date fills it in. It names the day; what the day is
  * called is the language's to say.
  */
-const idSchema = z
+export const idSchema = z
   .string()
   .regex(/^[a-z0-9$]+(?:-[a-z0-9$]+)*$/, "an id is a slug: lowercase, digits and hyphens");
 
@@ -65,8 +65,9 @@ const oneOrMany = <T extends z.ZodTypeAny>(schema: T) => z.union([schema, z.arra
  * A kind of day, by its own fields. Strict, so a field misspelt is refused
  * rather than never matching; its values are checked once merged.
  */
-const matcherSchema: z.ZodType<Matcher> = z
+export const matcherSchema: z.ZodType<Matcher> = z
   .object({
+    id: oneOrMany(z.string()).optional(),
     type: oneOrMany(z.string()).optional(),
     class: oneOrMany(z.number()).optional(),
     commemorated: oneOrMany(z.string()).optional(),

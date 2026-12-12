@@ -93,6 +93,15 @@ The lines of a day's `[Rule]` in the sources that change its Ordo — *Gloria*,
 its `regula` and read by the calendar; never published on the day.
 _Avoid_: rubric (a rubric is an instruction in the text)
 
+**Votive Mass**:
+A Mass said outside the order of the Office (n. 306), of a mystery of the Lord,
+Our Lady, the angels, a saint, or for an occasion (n. 307). It is said as a
+votive of the first to fourth class (n. 325), which decides the days it may be
+said on. It is said only where asked for: on the days the rubrics give it (the
+first Friday, the rogations) or on dates given (a wedding, the Forty Hours).
+The day keeps its Office, and is still the day its type says.
+_Avoid_: devotional Mass, optional Mass, Missa ad libitum
+
 **Local Proper**:
 The calendar of a diocese, region, church or congregation, filling the slots
 the base calendar leaves for it; it names the color of its own days and is
@@ -141,9 +150,10 @@ _Avoid_: schema version, format version (it names the days, not their shape)
 
 - The calendar states what the rubrics prescribe for a day: its celebration,
   its commemorations, its season and the color of its Mass. The Masses that
-  *may* be said instead — votive Masses, a commemorated feast taken as the Mass
-  on a free feria — are outside it. If they ever come, they come as Masses with
-  a color of their own, never as a color on a **Commemoration**.
+  *may* be said instead are outside it unless asked for. A **Votive Mass** asked
+  for takes the day's Mass, with a color of its own, never a color on a
+  **Commemoration**. A commemorated feast taken as the Mass on a free feria is
+  not modelled.
 - A day has one **Color**, that of its Mass. The rites within a day — the
   Easter Vigil on Holy Saturday, the procession of Palm Sunday, a blessing —
   are not modelled, so Holy Saturday and Palm Sunday are violet.

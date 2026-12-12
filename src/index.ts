@@ -4,6 +4,7 @@ import { calendarOf } from "./generate";
 export { type Language } from "./language";
 export type { Options } from "./generate";
 export type { OrdoOptions } from "./ordo";
+export type { VotiveDate, VotiveMassRequest } from "./votive";
 export type {
   Calendar,
   Color,

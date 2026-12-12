@@ -27,6 +27,7 @@ function takes<T>(field: T | T[] | undefined, value: T | undefined): boolean {
 /** Whether the day is of the kind the matcher names: every field it names. */
 export function matches(day: WorkingCommemoration, matcher: Matcher): boolean {
   return (
+    takes(matcher.id, day.id) &&
     takes(matcher.type, day.type) &&
     takes(matcher.class, day.liturgicalClass) &&
     takes(matcher.commemorated, day.commemorated) &&

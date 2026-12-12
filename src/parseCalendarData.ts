@@ -41,7 +41,7 @@ function place(calendar: WorkingCalendar, date: Date, day: Omit<WorkingDay, "com
   month[date.getDate()] = { ...day, commemorations: [commemorated, ...commemorations] };
 }
 
-function getDates(occurence: Occurence, advent: Date, easter: Date, year: number) {
+export function getDates(occurence: Occurence, advent: Date, easter: Date, year: number) {
   const dates = [];
 
   if (typeof occurence === "object") {

@@ -107,9 +107,43 @@ type Day = {
   passionis: boolean;
 };
 
+/**
+ * True where a votive Mass says the Gloria: of the first class always
+ * (n. 330a), of the second unless in violet (n. 343a), of the third always
+ * (n. 386a), of the fourth only of the angels, or of Our Lady on a Saturday
+ * (n. 389a).
+ */
+function votiveSaysGloria(entry: WorkingDay, date: Date): boolean {
+  switch (entry.liturgicalClass) {
+    case 1:
+    case 3:
+      return true;
+    case 2:
+      return entry.color !== "violet";
+    default:
+      return (
+        entry.votive?.category === "angels" ||
+        (entry.votive?.category === "blessed-virgin-mary" && date.getDay() === 6)
+      );
+  }
+}
+
+/**
+ * True where a votive Mass says the Credo: of the first class always
+ * (n. 330a), of the second only for a Sunday or octave it is said on
+ * (n. 343a), of the third and fourth never (nn. 386a, 389c).
+ */
+function votiveSaysCredo(entry: WorkingDay, date: Date): boolean {
+  if (entry.liturgicalClass === 1) return true;
+  if (entry.liturgicalClass === 2) return date.getDay() === 0 || entry.type === "octava";
+  return false;
+}
+
 /** True where the day's Mass says the Gloria. */
 export function saysGloria({ entry, rule, defunctorum, date }: Pick<Day, "entry" | "rule" | "defunctorum" | "date">): boolean {
-  if (defunctorum || rule.has("non-gloria")) return false;
+  if (defunctorum) return false;
+  if (entry.votive !== undefined) return votiveSaysGloria(entry, date);
+  if (rule.has("non-gloria")) return false;
   if (rule.has("gloria") && !entry.proper?.borrowed) return true;
   if (entry.type === "festum" || entry.type === "octava") return true;
   if (PENITENTIAL.has(entry.season)) return false;
@@ -119,7 +153,9 @@ export function saysGloria({ entry, rule, defunctorum, date }: Pick<Day, "entry"
 
 /** True where the day's Mass says the Credo. */
 export function saysCredo({ entry, rule, defunctorum, date }: Pick<Day, "entry" | "rule" | "defunctorum" | "date">): boolean {
-  if (defunctorum || rule.has("non-credo")) return false;
+  if (defunctorum) return false;
+  if (entry.votive !== undefined) return votiveSaysCredo(entry, date);
+  if (rule.has("non-credo")) return false;
   if (rule.has("credo") && !entry.proper?.borrowed) return true;
   if (date.getDay() === 0 || entry.type === "dominica") return true;
   if (entry.type === "festum" && entry.liturgicalClass <= 2) return true;

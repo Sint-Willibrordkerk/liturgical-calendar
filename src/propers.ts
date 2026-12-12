@@ -51,13 +51,16 @@ export function applyPropers(
     const { proper } = entry;
 
     entry.mass = massOf(proper, date);
-    if (officium && proper !== undefined && !proper.borrowed) {
+    // The Office of the day, wherever its Mass is from: a votive Mass leaves
+    // the day its own (n. 306), a borrowed one brings none.
+    const office = entry.officiumOf ?? (proper !== undefined && !proper.borrowed ? proper : undefined);
+    if (officium && office !== undefined) {
       entry.officium = loadOfficiumById(
         assets,
-        proper.id,
+        office.id,
         language,
         undefined,
-        proper.local,
+        office.local,
         fallbacks
       );
     }

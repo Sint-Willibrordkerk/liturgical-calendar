@@ -17,6 +17,7 @@ import { nameDays } from "./naming";
 import { applyMartyrology } from "./martyrology";
 import { NO_LANGUAGE, languageProblems, type Language } from "./language";
 import { publish } from "./publish";
+import { applyVotiveMasses, type VotiveMassRequest } from "./votive";
 
 /** Options that shape the calendar beyond the days themselves. */
 export type Options = {
@@ -44,6 +45,14 @@ export type Options = {
    * and subdeacon; otherwise it is a low Mass.
    */
   ordo?: boolean | OrdoOptions;
+  /**
+   * The votive Masses said, none unless asked for: each a votive of the
+   * catalogue or the id of a feast whose Mass is said, by its id alone, or
+   * with the class it is said as and the dates it is said on. See
+   * `VotiveMassRequest`. A votive is said only on a day its class admits; on
+   * any other it is not said, and the day keeps its own Mass.
+   */
+  votiveMasses?: VotiveMassRequest[];
 };
 
 /**
@@ -78,6 +87,7 @@ export function calendarOf(assets: Assets) {
     martyrologium,
     officium,
     ordo,
+    votiveMasses = [],
   }: Options = {}): Calendar => {
     const mismatched = languageProblems(languages, assets.dataVersion);
     if (mismatched.length > 0) throw new Error(mismatched.join("\n"));
@@ -91,6 +101,10 @@ export function calendarOf(assets: Assets) {
     // the ferias: a feria takes the Mass of the Sunday as such, which a feast
     // kept on it may exclude from its commemorations.
     applyCommemorations(calendar, year, loadCommemorationRules(assets));
+    // The votive Masses asked for, on the days that admit them once the days
+    // are settled: a votive takes a day as it is kept, and keeps of its
+    // commemorations what the votive admits.
+    applyVotiveMasses(assets, calendar, year, votiveMasses, propers);
 
     // What the languages say of them.
     const translations = loadTranslations(languages);
