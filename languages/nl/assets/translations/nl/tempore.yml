@@ -52,7 +52,12 @@ in-festo-domini-nostri-jesu-christi-regis-10-du: Feest van Christus Koning
 feria-quarta-quattuor-temporum-pentecostes: Quatertemperwoensdag in het octaaf van Pinksteren
 feria-sexta-quattuor-temporum-pentecostes: Quatertempervrijdag in het octaaf van Pinksteren
 sabbato-quattuor-temporum-pentecostes: Quatertemperzaterdag in het octaaf van Pinksteren
-$day infra octavam Paschæ: $day in het octaaf van Pasen
+# The days of an octave, the weekday or the count filled in by date; Tweede
+# Paasdag and Tweede Pinksterdag are named above.
+die-$count-infra-octavam-paschae: $day in het octaaf van Pasen
+sabbato-in-albis: Zaterdag in het octaaf van Pasen
+die-$count-infra-octavam-pentecostes: $day in het octaaf van Pinksteren
+die-$count-infra-octavam-nativitatis: $count dag onder het octaaf van Kerstmis
 feria-quinta-in-coena-domini-quad6-4: Witte Donderdag
 feria-sexta-in-passione-et-morte-domini: Goede Vrijdag
 sabbato-sancto: Paaszaterdag

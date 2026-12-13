@@ -41,13 +41,58 @@ export function idOf(template: string, count: number, date: Date): string {
 }
 
 /**
+ * The counts a filed name may carry, by the word the slug spells them with:
+ * the Roman numerals, and the ordinals the sources spell out for some days of
+ * an octave (`die-quinta-infra-octavam-pentecostes`).
+ */
+const COUNTS = new Map<string, string>([
+  ...Object.values(ordinals).map((numeral): [string, string] => [numeral.toLowerCase(), numeral]),
+  ["secunda", "II"],
+  ["tertia", "III"],
+  ["quarta", "IV"],
+  ["quinta", "V"],
+  ["sexta", "VI"],
+  ["septima", "VII"],
+]);
+
+/**
+ * The name a day is filed under, without the Divinum Officium file a few ids
+ * carry to tell two Masses apart: `dominica-iv-post-epiphaniam-epi4-0` is the
+ * Fourth Sunday after Epiphany, wherever its Mass is filed.
+ */
+const withoutSource = (filed: string): string => filed.replace(/-[a-z]+\d+-\d+$/, "");
+
+/**
+ * The forms a language may name a filed day by, besides the name itself, each
+ * with the count it stands for: the name with its count written `$count` —
+ * `$feria-infra-hebdomadam-$count-in-quadragesima` for the ferias of Lent,
+ * filed week by week, `die-$count-infra-octavam-nativitatis` for the days of
+ * the octave — and the same without the file of its source.
+ */
+export function namedForms(filed: string): { key: string; numeral?: string }[] {
+  const bare = withoutSource(filed);
+  const forms = bare === filed ? [filed] : [filed, bare];
+  return forms.flatMap((form) => {
+    const parts = form.split("-");
+    const counted = parts.flatMap((part, index) => {
+      const numeral = COUNTS.get(part);
+      if (numeral === undefined) return [];
+      const key = parts.map((word, at) => (at === index ? "$count" : word)).join("-");
+      return [{ key, numeral }];
+    });
+    return form === filed ? counted : [{ key: form }, ...counted];
+  });
+}
+
+/**
  * What the language calls the `count`th day of `template` on `date`, or
  * nothing where it has no name for it.
  *
  * The language names the day itself — `dominica-i-adventus` — or names the
  * template, which is then filled in with its own numerals and weekdays:
- * `$count zondag na Pinksteren`. `$feria` exists only to file the propers, so
- * it is never shown: the day is called by its weekday like any other.
+ * `$count zondag na Pinksteren`. Failing both, it may name a form of the day's
+ * name (`namedForms`). `$feria` exists only to file the propers, so it is
+ * never shown: the day is called by its weekday like any other.
  */
 export function nameDay(
   template: string,
@@ -55,13 +100,27 @@ export function nameDay(
   date: Date,
   translations: Translations = {}
 ): string | undefined {
-  const own = translations[template];
-  if (own === undefined) return translations[idOf(template, count, date)];
-
   const words = latinWords(count, date);
-  const ordinal = translations[words.count] || words.count;
+  let own = translations[template];
+  let numeral = words.count;
+  if (own === undefined) {
+    const id = idOf(template, count, date);
+    if (translations[id] !== undefined) return translations[id];
+    const form = namedForms(template).find(({ key }) => translations[key] !== undefined);
+    if (form === undefined) return undefined;
+    own = translations[form.key]!;
+    numeral = form.numeral ?? numeral;
+  }
+
+  const ordinal = translations[numeral] || numeral;
   const day = translations[words.day] || words.day;
-  const filled = own.replace("$count", ordinal).replace("$day", day).replace("$feria", day);
+  // An ordinal opens a title as a capital, and within one is a word like any
+  // other: "Tweede zondag na Pinksteren", "Maandag in de tweede week".
+  const filled = own
+    .replace(/(.)\$count/, (_, before: string) => before + ordinal.toLowerCase())
+    .replace("$count", ordinal)
+    .replace("$day", day)
+    .replace("$feria", day);
   return translations[filled] || filled;
 }
 
