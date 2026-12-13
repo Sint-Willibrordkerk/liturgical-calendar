@@ -43,6 +43,52 @@ describe("nameDay", () => {
     })).toBe("Donderdag na Aswoensdag");
   });
 
+  it("fills a template filed with its count in from the language's template with $count", () => {
+    // 3 March 2026 is a Tuesday in the second week of Lent.
+    expect(
+      nameDay("$feria-infra-hebdomadam-ii-in-quadragesima", 1, new Date(2026, 2, 3), {
+        "$feria-infra-hebdomadam-$count-in-quadragesima": "$feria in de $count week van de Vasten",
+        II: "Tweede",
+        "Feria III": "Dinsdag",
+      })
+    ).toBe("Dinsdag in de tweede week van de Vasten");
+  });
+
+  it("prefers the language's name for the template as filed", () => {
+    expect(
+      nameDay("$feria-infra-hebdomadam-ii-in-quadragesima", 1, new Date(2026, 2, 3), {
+        "$feria-infra-hebdomadam-ii-in-quadragesima": "$feria of the Second Week of Lent",
+        "$feria-infra-hebdomadam-$count-in-quadragesima": "$feria in de $count week van de Vasten",
+        "Feria III": "Tuesday",
+      })
+    ).toBe("Tuesday of the Second Week of Lent");
+  });
+
+  it("fills a day of an octave in by its count or its weekday", () => {
+    const translations = {
+      "die-$count-infra-octavam-nativitatis": "$count dag onder het octaaf van Kerstmis",
+      "die-$count-infra-octavam-pentecostes": "$day in het octaaf van Pinksteren",
+      VI: "Zesde",
+      "Feria V": "Donderdag",
+    };
+    expect(nameDay("die-vi-infra-octavam-nativitatis", 1, new Date(2026, 11, 30), translations)).toBe(
+      "Zesde dag onder het octaaf van Kerstmis"
+    );
+    // The sources spell this one's count out; 28 May 2026 is a Thursday.
+    expect(nameDay("die-quinta-infra-octavam-pentecostes", 1, new Date(2026, 4, 28), translations)).toBe(
+      "Donderdag in het octaaf van Pinksteren"
+    );
+  });
+
+  it("names a day filed with its source's file as the day without it", () => {
+    expect(
+      nameDay("dominica-iv-post-epiphaniam-epi4-0", 1, new Date(2026, 10, 15), {
+        "dominica-$count-post-epiphaniam": "$count zondag na Driekoningen",
+        IV: "Vierde",
+      })
+    ).toBe("Vierde zondag na Driekoningen");
+  });
+
   it("is nothing where the language has no name for the day", () => {
     expect(nameDay("dominica-$count-adventus", 1, sunday, {})).toBeUndefined();
     expect(nameDay("dominica-$count-adventus", 1, sunday)).toBeUndefined();

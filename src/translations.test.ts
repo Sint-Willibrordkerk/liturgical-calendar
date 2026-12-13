@@ -3,6 +3,7 @@ import { join } from "path";
 import { parse } from "yaml";
 import { describe, expect, it } from "vitest";
 import { colors, seasons } from "./constants";
+import { namedForms } from "./naming";
 
 /**
  * The translations are keyed by the name the calendar files a day under, so a
@@ -31,9 +32,11 @@ const VOCABULARY = new Set([
 /**
  * Keys that name a day no calendar carries. Left in place rather than deleted —
  * a day may come back, and the Dutch is worth keeping — but pinned here so the
- * list cannot grow unnoticed.
+ * list cannot grow unnoticed. One: English's `$day infra octavam Paschæ`,
+ * keyed by a title rather than an id; it names the days of the Easter octave
+ * one by one instead.
  */
-const UNREACHABLE = 0;
+const UNREACHABLE = 1;
 
 function names(node: unknown, out: string[] = []): string[] {
   if (node == null) return out;
@@ -83,6 +86,12 @@ for (const file of (readdirSync(PROPERS, { recursive: true }) as string[]).map((
   }
 }
 
+// A language may name a day by a form of its name as well — its count written
+// `$count`, its source's file left off — so those forms reach it too.
+for (const name of [...calendarNames]) {
+  for (const { key } of namedForms(name)) calendarNames.add(key);
+}
+
 /** The languages that carry translations; a language may carry only propers. */
 const translated = readdirSync(LANGUAGES).filter((code) =>
   existsSync(join(LANGUAGES, code, "assets", "translations", code))
@@ -121,6 +130,9 @@ describe.each(translated)("the %s translations", (language) => {
     }
   });
 
+  // A template is keyed as the calendar files it, `$feria` and all, or with
+  // `$count` for its numeral: any other key reaches no day, which is then
+  // called by its Latin Mass.
   it("keys its days by the name the calendar files them under", () => {
     const vocabulary = new Set(
       files.filter((file) => VOCABULARY.has(file)).flatMap((file) => keysOf(join(dir, file)))
@@ -131,9 +143,38 @@ describe.each(translated)("the %s translations", (language) => {
       .filter(
         (key) =>
           !calendarNames.has(key) &&
-          !vocabulary.has(key) &&
-          !key.includes("$")
+          !vocabulary.has(key)
       );
     expect(unreachable.length).toBeLessThanOrEqual(UNREACHABLE);
+  });
+});
+
+/**
+ * A day a language has no name for is called by the title of its Mass, which
+ * for Dutch is the Latin one: "Feria Secunda infra Hebdomadam I in
+ * Quadragesima" in the middle of a Dutch calendar. Every day English names,
+ * the other languages that name days name too. Latin names none: its Mass
+ * titles are its names.
+ */
+describe("the days English names", () => {
+  const dayKeys = (language: string) => {
+    const dir = join(LANGUAGES, language, "assets", "translations", language);
+    return new Set(
+      readdirSync(dir)
+        .filter((file) => !VOCABULARY.has(file))
+        .flatMap((file) => keysOf(join(dir, file)))
+    );
+  };
+  const english = dayKeys("en");
+
+  const naming = translated.filter(
+    (language) => language !== "en" && dayKeys(language).size > 0
+  );
+
+  it.each(naming)("%s names too", (language) => {
+    const own = dayKeys(language);
+    const named = (key: string) => own.has(key) || namedForms(key).some((form) => own.has(form.key));
+    // Of the days English names: a key that reaches none names nothing.
+    expect([...english].filter((key) => calendarNames.has(key) && !named(key))).toEqual([]);
   });
 });
