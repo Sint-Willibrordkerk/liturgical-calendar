@@ -46,11 +46,13 @@ export function publish(settled: WorkingDay): LiturgicalDay {
     season: settled.season,
     alternativeColor: settled.alternativeColor,
     votive: settled.votive === undefined ? undefined : true,
+    chosen: settled.chosen,
     // No commemorations is no list of them.
     commemorations:
       settled.commemorations.length > 0
         ? settled.commemorations.map(publishCommemoration)
         : undefined,
+    collects: settled.collects?.map(publishCommemoration),
     martyrologium: settled.martyrologium,
     seasonName: settled.seasonName,
     colorName: settled.colorName,

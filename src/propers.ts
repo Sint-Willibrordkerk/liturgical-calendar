@@ -10,7 +10,8 @@
 import type { WorkingCalendar, ProperReference, RawMassProper } from "./types";
 import type { Assets } from "./assets";
 import { NO_LANGUAGE, type Language } from "./language";
-import { DEFAULT_RUBRICS, loadMassPropersById, loadOfficiumById } from "./loadAssets";
+import { DEFAULT_RUBRICS, loadMassPropersById, loadOfficiumById, titleWithoutMass } from "./loadAssets";
+import { nameSaint } from "./massPropers";
 import { calculateEaster, eachDay } from "./utils";
 
 /**
@@ -42,7 +43,7 @@ export function applyPropers(
       proper.local,
       fallbacks
     );
-    return mass && withPreface(mass, proper.prefatio);
+    return mass && withPreface(withName(mass, proper.name, language.code), proper.prefatio);
   };
 
   eachDay(year, ({ date, month, day }) => {
@@ -64,10 +65,33 @@ export function applyPropers(
         fallbacks
       );
     }
-    entry.commemorations.forEach((commemoration) => {
-      commemoration.mass = massOf(commemoration.proper, date);
-    });
+    const others = [...entry.commemorations, ...(entry.collects ?? [])];
+    for (const each of others) each.mass = massOf(each.proper, date);
+    if (languages.length === 0) return;
+    for (const each of [entry, ...others]) {
+      const title = each.naming && titleWithoutMass(assets, each.naming.template);
+      if (title !== undefined) each.filedTitle = title;
+    }
   });
+}
+
+/**
+ * A common's Mass with the saint's name where it leaves one open, each text in
+ * the name of the language it is said in: a text a fallback supplies takes that
+ * language's own form of it. A language the name was not given in keeps the `N.`.
+ */
+function withName(
+  mass: RawMassProper,
+  names: ProperReference["name"],
+  asked: string
+): RawMassProper {
+  if (names === undefined) return mass;
+  return Object.fromEntries(
+    Object.entries(mass).map(([key, value]) => {
+      const name = names[mass.fallback?.[key] ?? asked];
+      return [key, name === undefined ? value : nameSaint({ name, [key]: value })[key]];
+    })
+  ) as RawMassProper;
 }
 
 /**

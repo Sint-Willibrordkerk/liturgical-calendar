@@ -128,7 +128,10 @@ export function nameDay(
  * Name a day or commemoration in the language: as the language calls it, or,
  * where it has no name for the day, by the title of the Mass said, so the
  * reader sees `Festum Sanctissimæ Trinitatis` rather than an id. A day with
- * neither has no title: its id still says which day it is.
+ * neither has no title: its id still says which day it is. A saint whose Mass is
+ * not held goes by the title of his file, said by a common or not. A Mass chosen for a
+ * saint the calendar does not know is called what it was given as, in the first
+ * of the languages that has it.
  *
  * The Mass keeps the Latin title of its source unless the language calls it
  * otherwise than its day. It is titled by the id it is filed under, so a day
@@ -138,15 +141,22 @@ function name(
   entry: WorkingCommemoration,
   date: Date,
   translations: Translations,
-  massTitles: Translations
+  massTitles: Translations,
+  codes: readonly string[]
 ): void {
   const massTitle = entry.proper === undefined ? undefined : massTitles[entry.proper.id];
   // Copied rather than set in place, since a Mass may be shared.
   if (massTitle !== undefined && entry.mass !== undefined) entry.mass = { ...entry.mass, title: massTitle };
 
   if (entry.naming === undefined) return;
+  const given = entry.naming.title;
+  if (given !== undefined) {
+    const code = [...codes, ...Object.keys(given)].find((each) => given[each] !== undefined);
+    if (code !== undefined) entry.title = given[code];
+    return;
+  }
   const named = nameDay(entry.naming.template, entry.naming.count, date, translations);
-  const title = named ?? entry.mass?.title;
+  const title = named ?? entry.filedTitle ?? entry.mass?.title;
   if (title !== undefined) entry.title = title;
 }
 
@@ -154,13 +164,14 @@ function name(
  * Name every day of `year` and its commemorations in the language, and its
  * season and colors beside their identifiers, where the language names them.
  * `massTitles` holds the Masses the language calls otherwise than their days,
- * by the id each is filed under.
+ * by the id each is filed under; `codes`, the languages in the order asked for.
  */
 export function nameDays(
   calendar: WorkingCalendar,
   year: number,
   translations: Translations,
-  massTitles: Translations = {}
+  massTitles: Translations = {},
+  codes: readonly string[] = []
 ): void {
   const nameOf = (key: string | undefined): string | undefined =>
     key === undefined ? undefined : translations[key];
@@ -168,10 +179,9 @@ export function nameDays(
   eachDay(year, ({ date, month, day }) => {
     const entry: WorkingDay | undefined = calendar[month]?.[day];
     if (entry === undefined) return;
-    name(entry, date, translations, massTitles);
-    entry.commemorations.forEach((commemoration) =>
-      name(commemoration, date, translations, massTitles)
-    );
+    for (const each of [entry, ...entry.commemorations, ...(entry.collects ?? [])]) {
+      name(each, date, translations, massTitles, codes);
+    }
 
     const seasonName = nameOf(entry.season);
     const colorName = nameOf(entry.color);

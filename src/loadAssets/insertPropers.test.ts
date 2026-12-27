@@ -26,10 +26,10 @@ describe("insertPropers", () => {
     const { calendar: merged, problems } = insertPropers(calendar, [utrecht]);
     expect(problems).toEqual([]);
     expect(merged.items![0]!.items![0]).toEqual({
-      items: [{ calendar: { "07-11": "willibrordi" }, "local-calendar": "Neerlandia/Ultrajectum" }],
+      items: [{ calendar: { "07-11": "willibrordi" }, "filled-slot": "dioecesis-patroni-principalis", "local-calendar": "Neerlandia/Ultrajectum" }],
     });
     expect(merged.items![1]!.items![0]).toEqual({
-      items: [{ calendar: { "01-03": "switberti" }, "local-calendar": "Neerlandia/Ultrajectum" }],
+      items: [{ calendar: { "01-03": "switberti" }, "filled-slot": "dioecesis-3", "local-calendar": "Neerlandia/Ultrajectum" }],
     });
     expect(merged.items![1]!.items![1]).toEqual({ calendar: { "14-01": "hilarii" } });
   });

@@ -36,8 +36,8 @@ const ORDO_SOURCE = ".divinum-officium/ordo";
 const ORDO_TREE = "Ordo";
 const PACKAGES = "languages";
 
-/** The trees of days the pipeline writes once, beside the languages. */
-const DAY_TREES = ["Sancti", "Tempora"];
+/** The trees of days, and of the commons' Masses, the pipeline writes once, beside the languages. */
+const DAY_TREES = ["Sancti", "Tempora", "Commune"];
 
 /** Where this package bundles the days from. */
 const DAYS = join("assets", "mass-propers");

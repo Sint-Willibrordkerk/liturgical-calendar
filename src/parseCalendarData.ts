@@ -20,8 +20,9 @@ import { defaultColor, mayWearRose, seasonOf } from "./seasons";
  * Put a day on its date. The day already there gives way and is commemorated:
  * the days are placed lowest first. The season belongs to the date and the
  * color to the Mass that is said, so neither follows it down: a commemoration
- * is a collect added to that Mass, not a Mass of its own. Nor does the Office,
- * which is that of the celebration kept.
+ * is a collect added to that Mass, not a Mass of its own. The color its own
+ * Mass would wear is kept aside, for where that Mass is chosen (n. 302b). Nor
+ * does the Office follow, which is that of the celebration kept.
  */
 function place(calendar: WorkingCalendar, date: Date, day: Omit<WorkingDay, "commemorations">) {
   const month = (calendar[date.getMonth() + 1] ??= {});
@@ -34,11 +35,11 @@ function place(calendar: WorkingCalendar, date: Date, day: Omit<WorkingDay, "com
     commemorations,
     officium: _officium,
     season: _season,
-    color: _color,
+    color: ownColor,
     alternativeColor: _alternativeColor,
     ...commemorated
   } = existing;
-  month[date.getDate()] = { ...day, commemorations: [commemorated, ...commemorations] };
+  month[date.getDate()] = { ...day, commemorations: [{ ...commemorated, ownColor }, ...commemorations] };
 }
 
 export function getDates(occurence: Occurence, advent: Date, easter: Date, year: number) {

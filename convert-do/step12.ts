@@ -360,14 +360,35 @@ export function fileName(
 /**
  * A base key, and what a translation says in its place. `untranslated` where
  * that is the base language's own text: a translation's sources carry it where
- * they have nothing of their own.
+ * they have nothing of their own. `otherPassage` where it cites other verses
+ * than the base language's text: a translation of older books may read another
+ * lesson that day.
  */
 export type Rendering = {
   store: string;
   key: string;
   rendering: unknown;
   untranslated?: boolean;
+  otherPassage?: boolean;
 };
+
+/**
+ * The numbers of the passage of Scripture a text cites: `Tit 3:4-7` as `3 4 7`.
+ * A translation abbreviates the books its own way, but counts the same verses.
+ * A Father's book is cited in as many ways as there are editions, so it is not
+ * compared.
+ */
+function versesCited(text: unknown): string | undefined {
+  const ref = (text as { ref?: unknown } | undefined | null)?.ref;
+  if (typeof ref !== "string" || !/\d+\s*[:,]\s*\d+/.test(ref)) return undefined;
+  return ref.match(/\d+/g)!.join(" ");
+}
+
+/** Whether both texts cite a passage, and not the same one. */
+function citesAnother(base: unknown, rendering: unknown): boolean {
+  const [ours, theirs] = [versesCited(base), versesCited(rendering)];
+  return ours !== undefined && theirs !== undefined && ours !== theirs;
+}
 
 /**
  * The variant of `section` under exactly `condition`. Step 11 drops a variant
@@ -399,11 +420,14 @@ export function renderingsOf(
     const id = JSON.stringify(rendering);
     if (seen.has(JSON.stringify([store, key, id]))) return;
     seen.add(JSON.stringify([store, key, id]));
-    out.push(
-      id === JSON.stringify(baseStores[store]?.[key])
-        ? { store, key, rendering, untranslated: true }
-        : { store, key, rendering }
-    );
+    const ours = baseStores[store]?.[key];
+    out.push({
+      store,
+      key,
+      rendering,
+      ...(id === JSON.stringify(ours) && { untranslated: true }),
+      ...(citesAnother(ours, rendering) && { otherPassage: true }),
+    });
   };
 
   for (const [section, value] of Object.entries(base)) {
@@ -428,15 +452,24 @@ export function renderingsOf(
 /**
  * One rendering per key — the one found on most days, the one met first
  * between renderings found as often — each store ordered by key. The base
- * language's own text is kept only where the translation says it no other way.
+ * language's own text is kept only where the translation says it no other way,
+ * and one that cites another passage only where none cites the same: on three
+ * days in the octave of Christmas the Dutch reads the Epistle of the day's
+ * third Mass, and those outnumber the dawn Mass, which has the right one.
  */
 export function chooseRenderings(
   renderings: Rendering[]
 ): Record<string, Entries> {
-  type Tally = { count: number; rendering: unknown; untranslated: boolean };
+  type Tally = {
+    count: number;
+    rendering: unknown;
+    untranslated: boolean;
+    otherPassage: boolean;
+  };
   // store -> key -> rendering -> how often, and the rendering itself
   const tally = new Map<string, Map<string, Map<string, Tally>>>();
-  for (const { store, key, rendering, untranslated = false } of renderings) {
+  for (const each of renderings) {
+    const { store, key, rendering, untranslated = false, otherPassage = false } = each;
     if (!tally.has(store)) tally.set(store, new Map());
     const byKey = tally.get(store)!;
     if (!byKey.has(key)) byKey.set(key, new Map());
@@ -444,7 +477,7 @@ export function chooseRenderings(
     const id = JSON.stringify(rendering);
     const seen = found.get(id);
     if (seen) seen.count++;
-    else found.set(id, { count: 1, rendering, untranslated });
+    else found.set(id, { count: 1, rendering, untranslated, otherPassage });
   }
 
   const out: Record<string, Entries> = {};
@@ -453,8 +486,11 @@ export function chooseRenderings(
     for (const key of [...byKey.keys()].sort()) {
       // A Map keeps the order its entries were met in, so a strict `>` keeps
       // the first of those found as often.
-      const better = (a: Tally, b: Tally) =>
-        a.untranslated !== b.untranslated ? b.untranslated : a.count > b.count;
+      const better = (a: Tally, b: Tally) => {
+        if (a.untranslated !== b.untranslated) return b.untranslated;
+        if (a.otherPassage !== b.otherPassage) return b.otherPassage;
+        return a.count > b.count;
+      };
       let best: Tally | undefined;
       for (const candidate of byKey.get(key)!.values()) {
         if (best === undefined || better(candidate, best)) best = candidate;
@@ -472,8 +508,9 @@ export function chooseRenderings(
  *
  * `Commune` is a base for other days rather than a day: step 7 has already
  * resolved the borrowings, so the commons' texts reach the calendar through the
- * days that use them. The rest — `Ordo`, `Psalterium` and the like — are the
- * Office, not the propers.
+ * days that use them. Its Masses are published apart (`COMMONS`), for the Mass
+ * of a saint the Missal gives none of his own. The rest — `Ordo`, `Psalterium`
+ * and the like — are the Office, not the propers.
  */
 const DAY_TREES = new Set(["Sancti", "Tempora"]);
 
@@ -554,6 +591,8 @@ export type Publication = {
   relPath: string;
   outRelPath: string;
   season?: string;
+  /** For a Mass of a common: the tokens it is told apart by (`COMMONS`). */
+  tokens?: readonly string[];
 };
 
 /**
@@ -614,6 +653,138 @@ export function keepSeason(
       value: variant.value,
       condition: variant.condition.filter((token) => !SEASON_TOKENS.has(token)),
     }));
+  }
+  return out;
+}
+
+/** The tree the Masses of the commons are written under. */
+export const COMMONS_TREE = "Commune";
+
+/**
+ * The Masses said by choice rather than on a day: those of the commons, for a
+ * saint the Missal gives no Mass of his own (nn. 305b, 315); the daily Mass of
+ * the dead (n. 397); and the votive Masses the sources hold (n. 314).
+ *
+ * The sources keep the several Masses of one common in a single document, told
+ * apart by tokens no calendar reads: `special-a` is the second Mass of the
+ * common, `summorum` that of the Popes, `paschali` that of paschaltide. Each is
+ * written instead as a document of its own, named for its common and, where the
+ * common has several, for its Introit, as the Missal names them.
+ *
+ * Keyed by the path below the language, each with the Masses taken from it.
+ */
+const COMMONS: Record<string, { tokens?: string[]; name: string }[]> = {
+  "Commune/commune-unius-martyris-c2": [
+    { name: "commune-unius-martyris-pontificis-statuit" },
+    { tokens: ["special-a"], name: "commune-unius-martyris-non-pontificis-in-virtute" },
+    { tokens: ["paschali"], name: "commune-unius-martyris-pontificis-tempore-paschali" },
+    {
+      tokens: ["paschali", "special-a"],
+      name: "commune-unius-martyris-non-pontificis-tempore-paschali",
+    },
+  ],
+  "Commune/commune-unius-martyris-pontificis-c2-1": [
+    { name: "commune-unius-martyris-pontificis-sacerdotes-dei" },
+  ],
+  "Commune/commune-unius-martyris-c2a-1": [
+    { name: "commune-unius-martyris-non-pontificis-laetabitur" },
+  ],
+  "Commune/commune-plurimorum-martyrum-c3": [
+    { name: "commune-plurium-martyrum-intret" },
+    { tokens: ["special-a"], name: "commune-plurium-martyrum-sapientiam" },
+    { tokens: ["paschali"], name: "commune-plurium-martyrum-pontificum-tempore-paschali" },
+    { tokens: ["paschali", "special-a"], name: "commune-plurium-martyrum-tempore-paschali" },
+  ],
+  "Commune/commune-plurimorum-martyrum-c3a-1": [{ name: "commune-plurium-martyrum-salus-autem" }],
+  "Commune/commune-unius-confessoris-pontificis-c4": [
+    { name: "commune-confessoris-pontificis-statuit" },
+    { tokens: ["special-a"], name: "commune-doctoris-pontificis-in-medio" },
+    { tokens: ["summorum", "special-b"], name: "commune-summorum-pontificum-si-diligis-me" },
+  ],
+  "Commune/commune-unius-confessoris-pontificis-c4-1": [
+    { name: "commune-confessoris-pontificis-sacerdotes-tui" },
+  ],
+  "Commune/commune-confessoris-non-pontificis-c5": [
+    { name: "commune-confessoris-non-pontificis-os-justi" },
+    { tokens: ["special-a"], name: "commune-doctoris-non-pontificis-in-medio" },
+    { tokens: ["special-b"], name: "commune-abbatum-os-justi" },
+  ],
+  "Commune/commune-confessoris-non-pontificis-c5-1": [
+    { name: "commune-confessoris-non-pontificis-justus" },
+  ],
+  "Commune/commune-virginum-tantum-c6": [
+    { name: "commune-virginis-et-martyris-loquebar" },
+    { tokens: ["special-a"], name: "commune-virginis-non-martyris-dilexisti" },
+  ],
+  "Commune/commune-unius-virginis-et-martyris-c6-1": [
+    { name: "commune-virginis-et-martyris-me-exspectaverunt" },
+  ],
+  "Commune/commune-virginum-tantum-c6a-1": [
+    { name: "commune-virginis-non-martyris-vultum-tuum" },
+  ],
+  "Commune/commune-non-virginum-non-martyrum": [
+    { name: "commune-non-virginis-martyris-me-exspectaverunt" },
+    { tokens: ["special-a"], name: "commune-non-virginis-non-martyris-cognovi" },
+  ],
+  "Commune/officium-defunctorum": [{ tokens: ["missam"], name: "missa-cotidiana-defunctorum" }],
+  "Commune/missa-votiva-in-creatione-et-coronatione-papae-et-in-die-anniversarii": [
+    { name: "missa-votiva-in-coronatione-papae" },
+  ],
+  "Commune/Votiva/missa-votiva-de-passione-domini-nostri-jesu-christi": [
+    { name: "missa-votiva-de-passione-domini-nostri-jesu-christi" },
+  ],
+  "Commune/Votiva/missa-votiva-de-s-joseph-sponso-bmv-confessore-et-catholicae-ecclesiae-patrono": [
+    // Outside paschaltide alone: of its Mass in paschaltide the sources hold
+    // the Introit, the Offertory and the Communion as empty.
+    { name: "missa-votiva-de-s-joseph" },
+  ],
+};
+
+/** The Masses a document of the commons is published as: none for any other. */
+export function commonPublications(relPath: string): Publication[] {
+  const [lang, ...below] = relPath.split(/[/\\]/);
+  const path = below.join("/");
+  const stem = path.replace(/\.[^./]*$/, "");
+  return (COMMONS[stem] ?? []).map(({ tokens = [], name }) => ({
+    relPath,
+    outRelPath: `${lang}/${COMMONS_TREE}/${name}${path.slice(stem.length)}`,
+    tokens,
+  }));
+}
+
+/**
+ * Narrow a common to one of its Masses.
+ *
+ * Of each section, the variant that names the most of the Mass's tokens and no
+ * token it is not told apart by: the second Mass of a common says the common's
+ * own text where it has none. Only the rubric in force may stand beside them,
+ * so the variants of another use — the Cistercians', the Friars Preachers' —
+ * go. A section left with nothing is dropped.
+ */
+export function keepCommon(
+  obj: Record<string, unknown>,
+  tokens: readonly string[],
+  inForce: string = PUBLISHED_RUBRIC
+): Step12Output {
+  const out: Step12Output = {};
+  for (const [key, value] of Object.entries(obj)) {
+    if (!isVariantArray(value)) {
+      out[key] = value;
+      continue;
+    }
+    const said = value.filter((variant) =>
+      variant.condition.every((token) => tokens.includes(token) || token === inForce)
+    );
+    const named = (variant: Variant) =>
+      variant.condition.filter((token) => tokens.includes(token)).length;
+    const most = Math.max(...said.map(named));
+    const kept = said
+      .filter((variant) => named(variant) === most)
+      .map((variant) => ({
+        value: variant.value,
+        condition: variant.condition.filter((token) => !tokens.includes(token)),
+      }));
+    if (kept.length > 0) out[key] = kept;
   }
   return out;
 }
@@ -808,10 +979,15 @@ function withoutLanguage(relPath: string): string {
   return relPath.replace(/^[^/\\]*[/\\]/, "");
 }
 
+/** The Mass alone: a common is read for its Mass, never for an Office. */
+function withoutOffice(obj: Step12Output): Step12Output {
+  return Object.fromEntries(Object.entries(obj).filter(([key]) => !OFFICE.has(key)));
+}
+
 /** A publication's day: its propers under the published rubric and season. */
 async function massOf(
   inputDir: string,
-  { relPath, outRelPath, season }: Publication
+  { relPath, outRelPath, season, tokens }: Publication
 ): Promise<Step12Output> {
   const obj = parseStep(await readFile(join(inputDir, relPath), "utf-8"));
   if (typeof obj !== "object" || obj === null || Array.isArray(obj)) {
@@ -822,10 +998,14 @@ async function massOf(
   );
   // Narrowed after the rubric filter, so a season is decided among the
   // variants that could actually be chosen.
+  if (tokens !== undefined) return withoutOffice(keepCommon(published, tokens));
   return relPath === outRelPath ? published : keepSeason(published, season);
 }
 
-/** What is published, by language: its days, each season of a seasonal day apart. */
+/**
+ * What is published, by language: its days, each season of a seasonal day
+ * apart, and the Masses of the commons.
+ */
 function publicationsByLanguage(allRelPaths: string[]): Map<string, Publication[]> {
   const byLanguage = new Map<string, Publication[]>();
   for (const relPath of allRelPaths) {
@@ -835,12 +1015,12 @@ function publicationsByLanguage(allRelPaths: string[]): Map<string, Publication[
     // A day that changes with the season is published as one day per season,
     // whatever tree its source sits in; every other document stands as it is.
     const seasonal = seasonalPublications(relPath);
-    const publications =
-      seasonal.length > 0
-        ? seasonal
-        : isPublishedTree(relPath)
-          ? [{ relPath, outRelPath: relPath }]
-          : [];
+    const publications = [
+      ...(seasonal.length === 0 && isPublishedTree(relPath)
+        ? [{ relPath, outRelPath: relPath }]
+        : seasonal),
+      ...commonPublications(relPath),
+    ];
     if (publications.length === 0) continue;
     const lang = languageRoot(relPath);
     if (!byLanguage.has(lang)) byLanguage.set(lang, []);

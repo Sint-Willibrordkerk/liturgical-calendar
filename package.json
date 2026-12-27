@@ -1,6 +1,6 @@
 {
   "name": "@sint-willibrordkerk/liturgical-calendar",
-  "version": "3.7.1",
+  "version": "3.8.0",
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.mts",
   "exports": {

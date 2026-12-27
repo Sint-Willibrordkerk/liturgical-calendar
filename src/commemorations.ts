@@ -12,7 +12,6 @@ import type {
   WorkingCalendar,
   WorkingCommemoration,
   CommemorationRules,
-  WorkingDay,
   Matcher,
 } from "./types";
 import { asList, eachDay } from "./utils";
@@ -31,7 +30,8 @@ export function matches(day: WorkingCommemoration, matcher: Matcher): boolean {
     takes(matcher.type, day.type) &&
     takes(matcher.class, day.liturgicalClass) &&
     takes(matcher.commemorated, day.commemorated) &&
-    takes(matcher["of-the-season"], day.ofTheSeason === true)
+    takes(matcher["of-the-season"], day.ofTheSeason === true) &&
+    takes(matcher.slot, day.slot)
   );
 }
 
@@ -76,8 +76,8 @@ function excludes(
  * order of precedence: those left out and those excluded taken away, the rest
  * reduced to what the day admits and put in the order they are said.
  */
-function commemorationsOf(
-  kept: WorkingDay,
+export function commemorationsOf(
+  kept: WorkingCommemoration,
   others: WorkingCommemoration[],
   rules: CommemorationRules
 ): WorkingCommemoration[] {
