@@ -21,6 +21,7 @@ export function flattenCalendar(
     color: item.color ?? parent.color,
     occurence: item.occurence ?? parent.occurence,
     localCalendar: item["local-calendar"] ?? parent.localCalendar,
+    slot: item["filled-slot"] ?? parent.slot,
   } as CalendarDay;
 
   if (item.items?.length) return item.items.flatMap((child) => flattenCalendar(child, merged));

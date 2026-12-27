@@ -1861,6 +1861,14 @@ text has one home in every language, so one rendering is kept — the one found
 on **most** days; between renderings found on as many days, the one met first,
 days being visited in path order. The rest are not published.
 
+Before the count comes the passage. Where a rendering cites the verses the base
+text cites, one that cites others is not kept, however many days have it: it is
+another lesson, not another wording. The verses alone are compared, since a
+translation abbreviates the books its own way; and only of Scripture, since a
+Father's book is cited differently in every edition. In the octave of Christmas three
+Dutch days read Hebr 1:1-12 where the Latin reads Tit 3:4-7, and the dawn Mass of
+Christmas, which has the Dutch of Tit 3:4-7, is one.
+
 `name` is rendered the same way, from the translation's `name` of the same day.
 
 A base key the translation never renders has no entry in its store. The
@@ -1873,8 +1881,9 @@ Each store is ordered by key.
 
 ### Which trees are published
 
-Only the **day trees** — `Sancti` and `Tempora` — are written. A calendar asks
-for the propers of a day, and those are the two trees that hold days.
+The **day trees** — `Sancti` and `Tempora` — are written, and of `Commune` the
+Masses said by choice ([below](#the-masses-said-by-choice)). A calendar asks for
+the propers of a day, and those are the two trees that hold days.
 
 A day nested in a **local calendar** under those trees is published only when
 that calendar is one of these:
@@ -1898,15 +1907,39 @@ generated with the local proper filed at the same path, so it cannot
 shadow the general day for anyone else — nor, in that calendar, for a day the
 local proper does not keep itself.
 
-`Commune` is not published. It is a base for other days rather than a day
-itself: [step 7](#step-7--broad-references-batch) has already resolved the
-borrowings, so the commons' texts reach the calendar through the days that use
-them — as the keys those days carry. A copy under `Commune` would only be
-reachable by a lookup no calendar makes.
+The documents of `Commune` are not published as they stand. They are a base for
+other days rather than days themselves:
+[step 7](#step-7--broad-references-batch) has already resolved the borrowings, so
+the commons' texts reach the calendar through the days that use them — as the
+keys those days carry.
 
 The remaining trees — `Ordo`, `Psalterium`, and any other the sources carry —
 hold the Office and its rubrics, not the propers of a day, and are not published
 either.
+
+### The Masses said by choice
+
+Some Masses belong to no day, and are said where somebody chooses them: those of
+the commons, for a saint without a Mass of his own; the daily Mass of the dead;
+the votive Masses the sources hold. They are written under `Commune`, their Mass
+alone, without an Office.
+
+The sources keep the several Masses of one common in one document, told apart by
+condition tokens: `special-a` is the common's second Mass, `summorum` that of the
+Popes, `paschali` that of paschaltide. Each is written as a document of its own,
+named for its common and, where that has several, for its Introit. The `COMMONS`
+table names the documents read, and of each its Masses with their tokens.
+
+Of each section, a Mass keeps the variant that names the **most** of its tokens
+and none it does not have, with those tokens removed. A Mass without a text of
+its own for a section says the common's own. Variants of another use go; those of
+the rubric in force stay, for the calendar to choose.
+
+```
+introitus: loquebar | (special-a) dilexisti      lectio: eccli-51-1-8
+  → virginis-et-martyris-loquebar:     loquebar,  eccli-51-1-8
+  → virginis-non-martyris-dilexisti:   dilexisti, eccli-51-1-8
+```
 
 ### Kept sections
 

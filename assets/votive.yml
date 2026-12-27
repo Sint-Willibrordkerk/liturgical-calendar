@@ -57,9 +57,34 @@ admits:
   3: { count: 2 } #386b
   4: { count: 2 } #389b
 
+# The collect of a votive of the first or second class the day impedes is added
+# to the day's own under a single conclusion (nn. 318, 330c, 343c), but on the
+# days of nos. 1, 2, 3 and 8 of the table of precedence.
+collect-excluded-on:
+  - id:
+      - in-nativitate-domini-in-nocte
+      - in-nativitate-domini-in-aurora
+      - in-die-nativitatis-domini
+      - dominica-resurrectionis
+      - dominica-pentecostes
+      - feria-quinta-in-coena-domini-quad6-4
+      - feria-sexta-in-passione-et-morte-domini
+      - sabbato-sancto
+      - in-epiphania-domini
+      - in-ascensione-domini-pasc5-4
+      - festum-sanctissimae-trinitatis
+      - festum-sanctissimi-corporis-christi
+      - sacratissimi-cordis-domini-nostri-jesu-christi-pent02-5
+      - in-festo-domini-nostri-jesu-christi-regis-10-du
+      - in-commemoratione-omnium-fidelium-defunctorum-11-02
+
 # The votive Masses the rubrics name. For each:
 #
 #   category  what it is of (n. 307)
+#   honours   whom it honours, where that is not what its category says: Our
+#             Lord for a mystery of the Lord, Our Lady for one of hers. A day of
+#             the first or second class honouring the same excludes the votive,
+#             and on any other neither commemorates the other (n. 317)
 #   classes   the classes it may be said as, the first unless another is asked
 #             for. A votive the rubrics give no class of its own is of the
 #             fourth (n. 388), and of the second or first on the occasions the
@@ -67,18 +92,60 @@ admits:
 #   color     the color it is said in (n. 323)
 #   mass      the id its propers are filed under, where they are: the Mass of
 #             the feast (n. 314), unless the Missal gives a votive Mass of its
-#             own, which the propers do not yet carry
+#             own, which the sources do not all carry. Where it changes with the
+#             part of the year, a list: each Mass and the days it is said from
+#             and to
 #   occurence the days the rubrics give it, as the calendar writes them, or
 #             `monthly` / `weekly` for the first such weekday of each month, or
-#             every one. A votive without one is said on the dates asked for
+#             every one; of several weekdays, the first unless another is asked
+#             for. A votive without one is said on the dates asked for
+#   admits    what it admits beside it, where that is not what its class does
 #   excluded-on  days it may not be said on beyond those of its class, matched
-#             as the calendar matches a day, or by `weekday`
+#             as the calendar matches a day, or by `weekday` or `season`
+#   collect-excluded-on  the days its collect is not added on when impeded,
+#             where they are not those above
 valid-categories: [mysteries-of-the-lord, blessed-virgin-mary, angels, saints, ad-diversa]
+
+# The feasts of Our Lady whose Mass is of a mystery of her life, and so is never
+# votive (n. 309). Of the feasts of the Lord none is, but for those named below
+# and those of the local calendar (n. 308).
+mysteries-of-our-lady:
+  - in-purificatione-beatae-mariae-virginis
+  - in-annuntiatione-beatae-mariae-virginis
+  - in-visitatione-b-mariae-virginis
+  - in-assumptione-beatae-mariae-virginis
+  - in-nativitate-beatae-mariae-virginis
+  - in-presentatione-beatae-mariae-virginis
+
+# The saints given a Mass among the "Masses for certain places", which may be
+# said of them where the calendar has no feast of theirs (n. 315), or in place
+# of a Mass from the common where it has (n. 305a). Each with its color.
+certain-places:
+  augustini-episcopi-et-confessoris-et-ecclesiae-doctoris: white
+  benedictus-josephi-labre-confessoris: white
+  bernardi-abbatis-et-ecclesiae-doctoris: white
+  commemoratio-omnium-ss-romanae-ecclesiae-summorum-pontificum: red #124d
+  felicis-a-cantalicio-confessoris: white
+  ferdinandi-iii-castellae-et-legionis-regis-et-confessoris: white
+  gallae-viduae: white
+  gallicani-martyris: red
+  helenae-imperatricis-viduae: white
+  hyacinthae-de-mariscottis-virginis: white
+  isidori-agricolae-confessoris: white
+  joannis-baptistae-de-rossi-confessoris: white
+  joannis-nepomuceni-martyris: red
+  margaritae-cortonensis-poenitentis: white
+  martini-de-porres-confessoris: white
+  petri-claver-confessoris: white
+  rochi-confessoris: white
+  rosae-viterbiensis-virginis: white
+  veronicae-de-julianis-virginis: white
 
 items:
   # Of the mysteries of the Lord (n. 308a).
   sanctissimae-trinitatis:
     category: mysteries-of-the-lord
+    honours: [sanctissima-trinitas]
     rubric: 308a-1
     classes: [4, 2, 1]
     color: white
@@ -124,7 +191,7 @@ items:
     rubric: 385a
     classes: [3, 4, 2, 1]
     color: white
-    occurence: { monthly: feriaV }
+    occurence: { monthly: [feriaV, sabbato] }
   sanctae-crucis:
     category: mysteries-of-the-lord
     rubric: 308a-8
@@ -136,6 +203,7 @@ items:
     rubric: 308a-9
     classes: [4, 2, 1]
     color: red
+    mass: missa-votiva-de-passione-domini-nostri-jesu-christi
   sanctae-familiae-jesu-mariae-joseph:
     category: mysteries-of-the-lord
     rubric: 308a-10
@@ -144,17 +212,29 @@ items:
     mass: sanctae-familiae-jesu-mariae-joseph
   spiritus-sancti:
     category: mysteries-of-the-lord
+    honours: [spiritus-sanctus]
     rubric: 308a-11
     classes: [4, 2, 1]
     color: red
 
-  # Of the Blessed Virgin (n. 309a): the Saturday Masses, and the Mass of any
-  # of her feasts, asked for by its id.
+  # Of the Blessed Virgin (n. 309a): the Saturday Masses, each in its part of
+  # the year, and the Mass of any of her feasts, asked for by its id.
   beatae-mariae-virginis:
     category: blessed-virgin-mary
     rubric: 309a
     classes: [4, 2, 1]
     color: white
+    mass:
+      - { id: maria-in-sabbato-in-tempore-adventus, start: advent, end: 24-12 }
+      - { id: maria-in-sabbato-a-nativitate-domini-usque-ad-purificationem, start: 25-12, end: 31-12 }
+      - { id: maria-in-sabbato-a-nativitate-domini-usque-ad-purificationem, start: 01-01, end: 02-02 }
+      - id: maria-in-sabbato-a-die-3-februari-usque-ad-feriam-iv-hebdomadae-sanctae
+        start: 03-02
+        end: { date: easter, difference: -4 }
+      - { id: maria-in-sabbato-in-tempore-paschali, start: easter, end: { date: easter, difference: 55 } }
+      - id: maria-in-sabbato-a-festo-trinitatis-usque-ad-sabbatum-ante-dominicam-i-adventus
+        start: { date: easter, difference: 56 }
+        end: { date: advent, difference: -1 }
   immaculati-cordis-beatae-mariae-virginis:
     category: blessed-virgin-mary
     rubric: 385c
@@ -172,6 +252,30 @@ items:
     color: white
     occurence: { weekly: feriaIII }
 
+  # Of the saints (n. 311): those the Missal gives a votive Mass of their own,
+  # and the Mass of any feast of a saint, asked for by its id.
+  joseph-sponsi-beatae-mariae-virginis:
+    category: saints
+    honours: [joseph]
+    rubric: 311
+    classes: [4, 2, 1]
+    color: white
+    mass:
+      - { id: missa-votiva-de-s-joseph, start: 01-01, end: { date: easter, difference: -1 } }
+      - { id: missa-votiva-de-s-joseph, start: { date: easter, difference: 56 }, end: 31-12 }
+  sanctorum-apostolorum-petri-et-pauli:
+    category: saints
+    honours: [petri, pauli]
+    rubric: 311
+    classes: [4, 2, 1]
+    color: red
+  omnium-sanctorum-apostolorum:
+    category: saints
+    honours: [omnes-apostoli]
+    rubric: 311
+    classes: [4, 2, 1]
+    color: red
+
   # The votives the rubrics give a day of their own (n. 342).
   rogationum:
     # On the greater litany of 25 April and the lesser litanies of the three
@@ -188,8 +292,9 @@ items:
       - { date: easter, difference: 38 }
   solemnitas-externa-sacratissimi-cordis-domini-nostri-jesu-christi:
     # The external solemnity of the Sacred Heart, by right on the third Sunday
-    # after Pentecost (n. 358a).
+    # after Pentecost (n. 358a), though a Sunday is the Lord's own (n. 317).
     category: mysteries-of-the-lord
+    solemnity: true
     rubric: 358a
     classes: [2]
     color: white
@@ -199,6 +304,7 @@ items:
     # The external solemnity of the Rosary, by right on the first Sunday of
     # October (n. 358b).
     category: blessed-virgin-mary
+    solemnity: true
     rubric: 358b
     classes: [2]
     color: white
@@ -214,6 +320,7 @@ items:
     rubric: 329a
     classes: [1]
     color: white
+    admits: { count: 0 } #333
     excluded-on:
       - id:
           - in-vigilia-nativitatis-domini
@@ -235,6 +342,7 @@ items:
     rubric: 362
     classes: [2]
     color: white
+    mass: missa-votiva-in-coronatione-papae
   in-anniversario-electionis-seu-consecrationis-episcopi:
     # The anniversary of the diocesan bishop, on the day he chooses (n. 362).
     category: ad-diversa
@@ -257,23 +365,58 @@ items:
     color: violet
     mass: fidei-propagatione
   pro-sponso-et-sponsa:
-    # At a wedding (nn. 378-381). Not on a Sunday (n. 379), nor on All Souls
-    # or in the triduum (n. 381d), which no votive of the second class is said
-    # on anyway.
+    # At a wedding (nn. 378-381). Not on a Sunday (n. 379), when its collect is
+    # added to the day's, as on every day that impedes it but All Souls and the
+    # triduum (nn. 380, 381d).
     category: ad-diversa
     rubric: 378
     classes: [2]
     color: white
     excluded-on:
       - { weekday: dominica }
+    collect-excluded-on:
+      - id:
+          - feria-quinta-in-coena-domini-quad6-4
+          - feria-sexta-in-passione-et-morte-domini
+          - sabbato-sancto
+          - in-commemoratione-omnium-fidelium-defunctorum-11-02
   in-anniversario-nuptiarum:
     # The Mass of thanksgiving on the 25th or 50th anniversary of a wedding:
     # the Mass of the Trinity, or one of Our Lady (n. 382). Not on a Sunday
     # (n. 341).
     category: ad-diversa
     rubric: 382
+    honours: [sanctissima-trinitas]
     classes: [2]
     color: white
     mass: festum-sanctissimae-trinitatis
     excluded-on:
       - { weekday: dominica }
+
+  # For various occasions and intentions (n. 313), in violet (n. 129) but for
+  # the last two: of the fourth class, or of the second for a matter of public
+  # importance (nn. 366-368) or on a special occasion (nn. 370-372).
+  contra-persecutores-ecclesiae:
+    { category: ad-diversa, rubric: 129b, classes: [4, 2], color: violet }
+  pro-ecclesiae-unitate:
+    { category: ad-diversa, rubric: 129c, classes: [4, 2], color: violet }
+  tempore-belli:
+    { category: ad-diversa, rubric: 129d, classes: [4, 2], color: violet }
+  pro-pace:
+    { category: ad-diversa, rubric: 129e, classes: [4, 2], color: violet }
+  tempore-mortalitatis:
+    { category: ad-diversa, rubric: 129f, classes: [4, 2], color: violet }
+  pro-remissione-peccatorum:
+    { category: ad-diversa, rubric: 129g, classes: [4, 2], color: violet }
+  pro-peregrinantibus-et-iter-agentibus:
+    { category: ad-diversa, rubric: 129h, classes: [4, 2], color: violet }
+  pro-infirmis:
+    { category: ad-diversa, rubric: 129i, classes: [4, 2], color: violet }
+  ad-postulandam-gratiam-bene-moriendi:
+    { category: ad-diversa, rubric: 129j, classes: [4, 2], color: violet }
+  pro-quacumque-necessitate:
+    { category: ad-diversa, rubric: 316, classes: [4, 2], color: violet }
+  pro-eligendo-summo-pontifice:
+    { category: ad-diversa, rubric: 125d, classes: [4, 2], color: red }
+  pro-gratiarum-actione:
+    { category: ad-diversa, rubric: 372, classes: [4, 2], color: white }

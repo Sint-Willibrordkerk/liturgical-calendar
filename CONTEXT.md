@@ -24,8 +24,9 @@ The color of the vestments a Mass is said in (nn. 117–134): `white`, `red`,
 _Avoid_: albus/ruber and the other Latin names, colour, hue
 
 **Alternative Color**:
-A color the rubrics permit in place of the prescribed one: rose on Gaudete and
-Laetare Sunday (n. 127), and nowhere else. The prescribed color stays violet.
+A color the rubrics permit in place of the prescribed one of the day's own Mass:
+rose on Gaudete and Laetare Sunday (n. 127), and nowhere else. The prescribed
+color stays violet. The colors a **Chosen Mass** may take are another matter.
 _Avoid_: optional color, secondary color
 
 **Id**:
@@ -102,6 +103,40 @@ first Friday, the rogations) or on dates given (a wedding, the Forty Hours).
 The day keeps its Office, and is still the day its type says.
 _Avoid_: devotional Mass, optional Mass, Missa ad libitum
 
+**Festive Mass**:
+The Mass of a feast said on a day that is kept as another (n. 302): one the day
+impedes, one it commemorates, or a saint the **Martyrology** names that day. It
+is said as on the feast itself, so it is not votive (n. 306).
+_Avoid_: optional memorial (a 1969 term), votive (of a saint kept that day)
+
+**External Solemnity**:
+The Mass of a feast said again on another day, mostly the Sunday after, for the
+good of the faithful (n. 356). It is a votive of the second class, and the one
+way a mystery of the Lord's life is said as a votive.
+_Avoid_: transferred feast (the feast stays on its day)
+
+**Mass of the Dead**:
+A Requiem outside All Souls (n. 390): of a funeral, an anniversary, the daily
+Mass. It is of one of four classes, which decides its days as a votive's does,
+and it commemorates nothing (n. 391).
+_Avoid_: requiem (in identifiers), funeral (for all of them)
+
+**Common**:
+A Mass for a kind of saint — a martyr, a virgin — said of a saint the Missal
+gives none of his own, with his **Name** for the `N.`.
+_Avoid_: template, generic Mass
+
+**Formulary**:
+The Mass a Mass takes its texts from, where that is not settled by what it is of:
+a **Common**, or for a dead priest the first Mass of All Souls.
+_Avoid_: propers (the texts themselves), source
+
+**Chosen Mass**:
+The one Mass said on a date out of those the rubrics allow, as somebody chose it.
+The calendar weighs the choice and never makes it: a choice the rubrics do not
+allow is not said, and the day keeps its own Mass.
+_Avoid_: override, custom Mass, alternative
+
 **Local Proper**:
 The calendar of a diocese, region, church or congregation, filling the slots
 the base calendar leaves for it; it names the color of its own days and is
@@ -130,9 +165,8 @@ _Avoid_: schema version, format version (it names the days, not their shape)
   Pentecost, is in `per-annum`.
 - Every **Liturgical Day** wears exactly one **Color**, that of the Mass said.
   A **Commemoration** wears none: it is a collect added to that Mass, not a
-  Mass of its own. Only when a rubric lets a commemorated celebration be taken
-  as the Mass — a votive Mass, say — does it have a color, and that is the color
-  of that Mass, not of the commemoration.
+  Mass of its own. When a commemorated celebration is chosen as the Mass (n. 302)
+  it has a color, and that is the color of that Mass, not of the commemoration.
 - A feast of the Lord kept on a Sunday by its own date (n. 17: the Holy Name,
   the Holy Family, the Trinity, Christ the King) takes the place of the Sunday
   and commemorates no Sunday. A feast that merely falls on a Sunday, such as
@@ -150,10 +184,11 @@ _Avoid_: schema version, format version (it names the days, not their shape)
 
 - The calendar states what the rubrics prescribe for a day: its celebration,
   its commemorations, its season and the color of its Mass. The Masses that
-  *may* be said instead are outside it unless asked for. A **Votive Mass** asked
-  for takes the day's Mass, with a color of its own, never a color on a
-  **Commemoration**. A commemorated feast taken as the Mass on a free feria is
-  not modelled.
+  *may* be said instead are outside it unless asked for. A **Chosen Mass** takes
+  the day's Mass, with a color of its own, never a color on a **Commemoration**.
+- What the calendar cannot know of a choice it leaves to whoever chooses: whether
+  the Mass owed to the Office is said besides, whether the bishop consents,
+  whether the Mass is low, whether a saint is in the Martyrology that day.
 - A day has one **Color**, that of its Mass. The rites within a day — the
   Easter Vigil on Holy Saturday, the procession of Palm Sunday, a blessing —
   are not modelled, so Holy Saturday and Palm Sunday are violet.

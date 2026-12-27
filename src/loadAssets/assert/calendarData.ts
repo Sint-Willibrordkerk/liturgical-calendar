@@ -72,10 +72,11 @@ export const matcherSchema: z.ZodType<Matcher> = z
     class: oneOrMany(z.number()).optional(),
     commemorated: oneOrMany(z.string()).optional(),
     "of-the-season": z.boolean().optional(),
+    slot: oneOrMany(z.string()).optional(),
   })
   .strict();
 
-const admitsSchema: z.ZodType<Admits> = z
+export const admitsSchema: z.ZodType<Admits> = z
   .object({
     count: z.number().int().nonnegative().optional(),
     of: z.array(matcherSchema).optional(),

@@ -92,6 +92,18 @@ for (const name of [...calendarNames]) {
   for (const { key } of namedForms(name)) calendarNames.add(key);
 }
 
+// The Masses said by choice are named by the ids their catalogues give them: the
+// votive Masses, those of the dead, and the commons.
+const catalogue = (file: string) =>
+  parse(readFileSync(join("assets", file), "utf-8")) as Record<string, unknown>;
+const dead = catalogue("defunctorum.yml").items as Record<string, { masses: string[] }>;
+const choiceNames = new Set([
+  ...Object.keys(catalogue("votive.yml").items as object),
+  ...Object.entries(dead).flatMap(([id, { masses }]) => [id, ...masses]),
+  ...Object.values(dead).flatMap((mass) => Object.values(mass).flat().map(String)),
+  ...Object.keys(catalogue("commons.yml")),
+]);
+
 /** The languages that carry translations; a language may carry only propers. */
 const translated = readdirSync(LANGUAGES).filter((code) =>
   existsSync(join(LANGUAGES, code, "assets", "translations", code))
@@ -143,6 +155,7 @@ describe.each(translated)("the %s translations", (language) => {
       .filter(
         (key) =>
           !calendarNames.has(key) &&
+          !choiceNames.has(key) &&
           !vocabulary.has(key)
       );
     expect(unreachable.length).toBeLessThanOrEqual(UNREACHABLE);
@@ -168,7 +181,8 @@ describe("the days English names", () => {
   const english = dayKeys("en");
 
   const naming = translated.filter(
-    (language) => language !== "en" && dayKeys(language).size > 0
+    (language) =>
+      language !== "en" && [...dayKeys(language)].some((key) => calendarNames.has(key))
   );
 
   it.each(naming)("%s names too", (language) => {
@@ -176,5 +190,20 @@ describe("the days English names", () => {
     const named = (key: string) => own.has(key) || namedForms(key).some((form) => own.has(form.key));
     // Of the days English names: a key that reaches none names nothing.
     expect([...english].filter((key) => calendarNames.has(key) && !named(key))).toEqual([]);
+  });
+});
+
+/**
+ * A Mass said by choice has no day to be called by, and often no text in the
+ * sources whose title could stand in: every language names it, Latin included.
+ */
+describe("the Masses said by choice", () => {
+  it.each(translated)("are all named in %s", (language) => {
+    const dir = join(LANGUAGES, language, "assets", "translations", language);
+    const own = new Set(readdirSync(dir).flatMap((file) => keysOf(join(dir, file))));
+    // Those of the calendar's own days are called by the title of their Mass.
+    expect([...choiceNames].filter((key) => /^[a-z-]+$/.test(key) && key !== "true")
+      .filter((key) => !own.has(key) && !calendarNames.has(key) && !key.startsWith("in-commemoratione-"))
+    ).toEqual([]);
   });
 });

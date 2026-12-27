@@ -1,0 +1,110 @@
+# The Masses of the dead, under the general rubrics of the Missal of 1960 (nn.
+# 390-423). Those of All Souls are of the order of the Office, and are in the
+# calendar; the rest are outside it (n. 390), and are said when asked for.
+#
+# Each is of one of four classes (n. 392), and the class decides on which days it
+# may be said: read from the day kept, as the votive Masses' are. A Mass of the
+# dead makes no commemoration of the day (n. 391).
+classes:
+  1:
+    on-days-of-class: [1, 2, 3, 4]
+    excluded-on: #406
+      - id:
+          # a) Nos. 1-5 of the table of precedence: Christmas, Easter,
+          # Pentecost, the triduum, the first-class feasts of the Lord, the
+          # Immaculate Conception and the Assumption, the vigil and the octave
+          # day of Christmas.
+          - in-nativitate-domini-in-nocte
+          - in-nativitate-domini-in-aurora
+          - in-die-nativitatis-domini
+          - dominica-resurrectionis
+          - dominica-pentecostes
+          - feria-quinta-in-coena-domini-quad6-4
+          - feria-sexta-in-passione-et-morte-domini
+          - sabbato-sancto
+          - in-epiphania-domini
+          - in-ascensione-domini-pasc5-4
+          - festum-sanctissimae-trinitatis
+          - festum-sanctissimi-corporis-christi
+          - sacratissimi-cordis-domini-nostri-jesu-christi-pent02-5
+          - in-festo-domini-nostri-jesu-christi-regis-10-du
+          - in-conceptione-immaculata-beatae-mariae-virginis
+          - in-assumptione-beatae-mariae-virginis
+          - in-vigilia-nativitatis-domini
+          - in-circumcisione-domini
+          # b) The holy days of obligation of no. 11 (can. 1247 of 1917).
+          - joseph-sponsi-bmv-confessoris-03-19
+          - apostolorum-petri-et-pauli
+          - omnium-sanctorum
+      # a) No. 6: the Sundays of Advent, Lent and Passiontide, and Low Sunday.
+      - { type: dominica, class: 1 }
+      # c) The dedication and the title of the church; d) the principal patron
+      # of the place; e) the title and the founder of the congregation.
+      - slot:
+          - ecclesiae-dedicationis
+          - ecclesiae-tituli
+          - loci-patroni-principalis
+          - congregationis-tituli
+          - congregationis-fundatoris-canonizati
+  2:
+    on-days-of-class: [2, 3, 4]
+    excluded-on:
+      - { weekday: dominica } #411b
+  3:
+    on-days-of-class: [3, 4] #416
+  4:
+    on-days-of-class: [4]
+    # On a feria alone. The Saturday of Our Lady is one: her Office is said on
+    # a Saturday a feria of the fourth class falls on (n. 78).
+    excluded-on: #423
+      - { type: [dominica, vigilia, festum, octava] }
+      - { season: [nativitatis, epiphaniae] }
+
+# For each, its class, and the Masses it is said by, the first unless another is
+# asked for: "on the day of death or burial" and "on the anniversary", which the
+# sources do not hold and which have no propers here, or for a priest, a bishop,
+# a cardinal or a pope the first Mass of All Souls (n. 394).
+items:
+  missa-exsequialis: #405
+    rubric: 405
+    class: 1
+    masses: [missa-in-die-obitus-seu-depositionis, in-commemoratione-omnium-fidelium-defunctorum-ad-primam-missam]
+    # On All Souls its first Mass, or the second or the third where the first is
+    # said for the day (n. 408).
+    masses-on-all-souls:
+      - in-commemoratione-omnium-fidelium-defunctorum-ad-primam-missam
+      - in-commemoratione-omnium-fidelium-defunctorum-ad-secundam-missam
+      - in-commemoratione-omnium-fidelium-defunctorum-ad-tertiam-missam
+  missa-pro-die-obitus:
+    rubric: 412
+    class: 2
+    masses: [missa-in-die-obitus-seu-depositionis, in-commemoratione-omnium-fidelium-defunctorum-ad-primam-missam]
+  missa-post-acceptum-mortis-nuntium:
+    rubric: 413
+    class: 2
+    masses: [missa-in-die-obitus-seu-depositionis, in-commemoratione-omnium-fidelium-defunctorum-ad-primam-missam]
+  missa-in-ultima-sepultura:
+    rubric: 414
+    class: 2
+    masses: [missa-in-die-obitus-seu-depositionis, in-commemoratione-omnium-fidelium-defunctorum-ad-primam-missam]
+  missa-in-die-tertio-septimo-et-trigesimo:
+    rubric: 417
+    class: 3
+    masses: [missa-in-die-obitus-seu-depositionis, in-commemoratione-omnium-fidelium-defunctorum-ad-primam-missam]
+  missa-in-anniversario-defunctorum:
+    rubric: 418
+    class: 3
+    masses: [missa-in-anniversario-defunctorum, in-commemoratione-omnium-fidelium-defunctorum-ad-primam-missam]
+  missa-defunctorum-in-coemeterio:
+    rubric: 420
+    class: 3
+    masses: [missa-cotidiana-defunctorum]
+  missa-defunctorum-infra-octavam-omnium-fidelium-defunctorum:
+    rubric: 422
+    class: 3
+    octave-of-all-souls: true # the eight days from All Souls, that day the first
+    masses: [missa-cotidiana-defunctorum]
+  missa-cotidiana-defunctorum:
+    rubric: 423
+    class: 4
+    masses: [missa-cotidiana-defunctorum]

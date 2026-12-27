@@ -16,8 +16,9 @@ import type { Martyrology, MartyrologyDay } from "../martyrology";
 
 export type { RawMassProper };
 import { calendarSchema, properSchema } from "./assert/calendarData";
-import { votiveCatalogSchema } from "./assert/votiveData";
-import type { VotiveCatalog } from "../types";
+import { commonsSchema, deadCatalogSchema, votiveCatalogSchema } from "./assert/votiveData";
+import type { CommonMass, DeadCatalog, VotiveCatalog } from "../types";
+import type { z } from "zod";
 import type { LocalProper } from "./insertPropers";
 
 /**
@@ -43,7 +44,22 @@ export function loadCalendar(
  * `votive.yml`. What is wrong is thrown, a line for each thing.
  */
 export function loadVotiveCatalog(assets: Assets): VotiveCatalog {
-  const result = votiveCatalogSchema.safeParse(loadAsset(assets, "votive.yml"));
+  return checked(votiveCatalogSchema, assets, "votive.yml");
+}
+
+/** The Masses of the dead, and the rules of their classes, from `defunctorum.yml`. */
+export function loadDeadCatalog(assets: Assets): DeadCatalog {
+  return checked(deadCatalogSchema, assets, "defunctorum.yml");
+}
+
+/** The Masses of the commons, for a saint without one of his own, from `commons.yml`. */
+export function loadCommons(assets: Assets): Record<string, CommonMass> {
+  return checked(commonsSchema, assets, "commons.yml");
+}
+
+/** An asset checked against its schema: what is wrong is thrown, a line for each thing. */
+function checked<T>(schema: z.ZodType<T>, assets: Assets, path: string): T {
+  const result = schema.safeParse(loadAsset(assets, path));
   if (result.success) return result.data;
   throw new Error(
     result.error.issues
@@ -172,6 +188,7 @@ function loadStores(language: Language): Stores {
  *
  * The local calendar named is searched first, and the general trees after it.
  * Only a local proper's own days name one, so a general day keeps its propers.
+ * The Masses of the commons, which are no day's, are searched last.
  */
 function dayById(
   assets: Assets,
@@ -184,13 +201,97 @@ function dayById(
   const data =
     (local === undefined ? undefined : at(`Sancti/${local}`)) ??
     at("Sancti") ??
-    at("Tempora");
+    at("Tempora") ??
+    at("Commune");
   return data && typeof data === "object" ? (data as Record<string, unknown>) : undefined;
 }
 
 /** Whether a Mass is filed under `id` among the assets, in any language. */
 export function hasDay(assets: Assets, id: string, local?: string): boolean {
   return dayById(assets, id, local) !== undefined;
+}
+
+/** Whether a feast is filed under `id` among the feasts of the year, whatever calendar keeps it. */
+export function hasSaint(assets: Assets, id: string): boolean {
+  return findAsset(assets, `mass-propers/Sancti/${titleToFileName(id)}.yml`) !== undefined;
+}
+
+/** The Latin title of the Mass filed under `id`, as its source gives it. */
+export function filedTitle(assets: Assets, id: string, local?: string): string | undefined {
+  const title = dayById(assets, massFiledAs(id) ?? id, local)?.title;
+  return typeof title === "string" ? title : undefined;
+}
+
+/**
+ * A day whose Mass is filed under another id than its own. All Souls has three
+ * Masses, and its own file holds none of them but the daily Mass of the dead:
+ * a priest who says one says the first (n. 404a).
+ */
+const MASS_FILED_AS: Record<string, string> = {
+  "in-commemoratione-omnium-fidelium-defunctorum-11-02":
+    "in-commemoratione-omnium-fidelium-defunctorum-ad-primam-missam",
+  // The rest are filed under the source's own Latin, which is not the calendar's.
+  "in-nativitate-domini-in-aurora": "in-nativitatis-domini-in-aurora",
+  "in-ascensione-domini-pasc5-4": "in-ascensione-domini",
+  "sacratissimi-cordis-domini-nostri-jesu-christi-pent02-5":
+    "sacratissimi-cordis-domini-nostri-jesu-christi",
+  "marii-marthae-audifacis-et-abachum": "marii-marthae-audifacis-et-abachum-martyrum",
+  gulielmi: "gulielmi-abbatis",
+  "timothei-hippolyti-et-symphoriani": "timothei-hippolyti-et-symphoriani-martyres-08-22cc",
+  sabina: "sabinae-martyris",
+  hilarionis: "hilarionis-abbatis",
+  "ursulae-et-sociarum-vv-et-mm": "ursulae-et-sociarum-virg-et-mart",
+  "vitalis-et-agricola": "mart-vitalis-et-agricolae",
+  "thomae-de-cantuariae": "thomae-cantuariensis-episcopi-et-martyris",
+};
+
+/**
+ * The saints only commemorated whose file holds the Mass of the greater feast of
+ * their day: St Barbara's that of St Peter Chrysologus. The old books gave them
+ * the day, and where the source's variants are parted (`convert-do`, step 9) the
+ * texts in force stay with both. The Missal says a common of most of them; what
+ * is filed under their title is another saint's, and is not said.
+ */
+const MASS_NOT_ITS_OWN: ReadonlySet<string> = new Set([
+  "agnetis-virginis-et-martyris-secundo",
+  "barbarae-virginis-et-martyris",
+  "basilidis-cyrini-naboris-and-nazarii-martyrum",
+  "chrysogoni-martyris",
+  "dionysii-episcopi-rustici-et-eleutherii-martyrum",
+  "donati-episcopi-et-martyris",
+  "eleutherii-papae-et-martyris",
+  "felicis-et-adaucti-martyrum",
+  "gervasii-et-protasii-martyrum",
+  "gordiani-et-epimachi-martyrum",
+  "marci-et-marcelliani-martyrum",
+  "margaritae-virg-et-mart",
+  "mauritii-et-sociorum-martyrum",
+  "naboris-et-felicis-martyrum",
+  "petri-alexandrini-martyris",
+  "petronillae-virginis",
+  "pontiani-papae-et-martyris",
+  "praxedis-virginis",
+  "pudentianae-virginis",
+  "romani-martyris-08-09",
+  "symphorosae-et-septem-filiorum-martyrum",
+  "tiburtii-valeriani-et-maximi-martyrum",
+]);
+
+/** The id a day's Mass is filed under, where the assets hold the Mass that is its own. */
+function massFiledAs(id: string): string | undefined {
+  const fileName = titleToFileName(id);
+  return MASS_NOT_ITS_OWN.has(fileName) ? undefined : (MASS_FILED_AS[fileName] ?? id);
+}
+
+/** The Latin title of a saint whose file holds another's Mass: his own, though the Mass is not. */
+export function titleWithoutMass(assets: Assets, id: string): string | undefined {
+  return massFiledAs(id) === undefined ? filedTitle(assets, id) : undefined;
+}
+
+/** Whether the assets hold the Mass of a day, in any language. */
+export function hasMass(assets: Assets, id: string, local?: string): boolean {
+  const filed = massFiledAs(id);
+  return filed !== undefined && hasDay(assets, filed, local);
 }
 
 /**
@@ -243,7 +344,9 @@ export function loadMassPropersById(
   local?: string,
   fallbacks: readonly Language[] = [],
 ): RawMassProper | undefined {
-  const document = dayById(assets, id, local);
+  const filed = massFiledAs(id);
+  if (filed === undefined) return undefined;
+  const document = dayById(assets, filed, local) ?? dayById(assets, id, local);
   if (document === undefined) return undefined;
 
   const selected = properOf(document, language, rubrics, isMassSection, fallbacks);

@@ -9,6 +9,8 @@ import {
   sortSections,
   isPublishedTree,
   keepSeason,
+  keepCommon,
+  commonPublications,
   seasonalPublications,
   martyrologyDate,
   martyrologyDay,
@@ -572,12 +574,121 @@ describe("step12 — a translation's renderings", () => {
     ).toEqual({ oratio: { k: b } });
   });
 
+  it("keeps the one that cites the same passage before the one found on more days", () => {
+    const titus = { ref: "Tit 3:4-7", verses: ["Veelgeliefde"] };
+    const hebrews = { ref: "Hebr 1:1-12", verses: ["Broeders"] };
+    const other = { store: "lectio", key: "tit-3-4-7", rendering: hebrews, otherPassage: true };
+    expect(
+      chooseRenderings([other, other, { store: "lectio", key: "tit-3-4-7", rendering: titus }])
+    ).toEqual({ lectio: { "tit-3-4-7": titus } });
+    // Where no day cites the same, the one found is still what is said.
+    expect(chooseRenderings([other])).toEqual({ lectio: { "tit-3-4-7": hebrews } });
+  });
+
   it("orders each store by key", () => {
     const chosen = chooseRenderings([
       { store: "nomen", key: "b", rendering: "B" },
       { store: "nomen", key: "a", rendering: "A" },
     ]);
     expect(Object.keys(chosen.nomen!)).toEqual(["a", "b"]);
+  });
+});
+
+describe("the passage a rendering cites", () => {
+  const latin = { lectio: { "tit-3-4-7": { ref: "Tit 3:4-7", verses: ["Caríssime"] } } };
+  const day = { lectio: [v("tit-3-4-7")] };
+  const of = (ref: string) =>
+    renderingsOf(day, { lectio: [v("k")] }, { lectio: { k: { ref, verses: ["x"] } } }, latin);
+
+  it("marks one that cites other verses than the base language", () => {
+    expect(of("Hebr 1:1-12")).toMatchObject([{ key: "tit-3-4-7", otherPassage: true }]);
+  });
+
+  it("does not mark one that abbreviates the book its own way", () => {
+    expect(of("Titus 3, 4-7")[0]!.otherPassage).toBeUndefined();
+  });
+
+  it("does not compare the book of a Father, which editions cite differently", () => {
+    const ambrose = { lectio: { "tit-3-4-7": { ref: "Lib. 3 post initium", text: "Ex libro" } } };
+    const [rendering] = renderingsOf(
+      day,
+      { lectio: [v("k")] },
+      { lectio: { k: { ref: "ii. 6", text: "From the Book" } } },
+      ambrose
+    );
+    expect(rendering!.otherPassage).toBeUndefined();
+  });
+});
+
+describe("the Masses of the commons", () => {
+  it("publishes each Mass of a common as a document of its own", () => {
+    expect(commonPublications("la/Commune/commune-virginum-tantum-c6.json")).toEqual([
+      {
+        relPath: "la/Commune/commune-virginum-tantum-c6.json",
+        outRelPath: "la/Commune/commune-virginis-et-martyris-loquebar.json",
+        tokens: [],
+      },
+      {
+        relPath: "la/Commune/commune-virginum-tantum-c6.json",
+        outRelPath: "la/Commune/commune-virginis-non-martyris-dilexisti.json",
+        tokens: ["special-a"],
+      },
+    ]);
+  });
+
+  it("publishes none for a document that holds no Mass said by choice", () => {
+    expect(commonPublications("la/Commune/C1.json")).toEqual([]);
+    expect(commonPublications("la/Sancti/agnetis.json")).toEqual([]);
+  });
+
+  it("names every Mass once", () => {
+    const names = [
+      "commune-unius-martyris-c2",
+      "commune-plurimorum-martyrum-c3",
+      "commune-unius-confessoris-pontificis-c4",
+      "commune-confessoris-non-pontificis-c5",
+      "commune-non-virginum-non-martyrum",
+    ].flatMap((stem) => commonPublications(`la/Commune/${stem}.json`).map((each) => each.outRelPath));
+    expect(new Set(names).size).toBe(names.length);
+  });
+
+  it("says the Mass its tokens name, and the common's own text where it has none", () => {
+    const common = {
+      introitus: [v("loquebar"), v("dilexisti", ["special-a"])],
+      lectio: [v("eccli-51-1-8")],
+    };
+    expect(keepCommon(common, ["special-a"])).toEqual({
+      introitus: [v("dilexisti")],
+      lectio: [v("eccli-51-1-8")],
+    });
+    expect(keepCommon(common, [])).toEqual({
+      introitus: [v("loquebar")],
+      lectio: [v("eccli-51-1-8")],
+    });
+  });
+
+  it("takes the variant that names the most of its tokens", () => {
+    const introitus = [
+      v("in-virtute", ["special-a"]),
+      v("protexisti", ["paschali"]),
+      v("sancti-tui", ["paschali", "special-a"]),
+    ];
+    expect(keepCommon({ introitus }, ["paschali", "special-a"])).toEqual({
+      introitus: [v("sancti-tui")],
+    });
+  });
+
+  it("leaves the rubric in force to be chosen, and drops another use and an empty section", () => {
+    expect(
+      keepCommon(
+        {
+          oratio: [v("a"), v("b", ["rubrica-1960"]), v("c", ["rubrica-cisterciensis"])],
+          tractus: [v("d", ["special-b"])],
+        },
+        [],
+        "rubrica-1960"
+      )
+    ).toEqual({ oratio: [v("a"), v("b", ["rubrica-1960"])] });
   });
 });
 

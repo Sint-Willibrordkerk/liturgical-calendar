@@ -319,8 +319,9 @@ base language's (`withBaseStructure`), read from the same input tree.
   Office (`keepPropers`, the Office's sections from `OFFICE_SECTIONS` in
   [`src/officium.ts`](../src/officium.ts)) — so the psalter, the ordinary and the
   rules are not carried into the published assets.
-- Only the **day trees** are published (`Sancti`, `Tempora`), plus days under
-  `aliquibus locis`. Variants requiring a rubric system other than the one in
+- The **day trees** are published (`Sancti`, `Tempora`), with the days under
+  `aliquibus locis`; and of `Commune` the Masses said by choice (`COMMONS`,
+  `commonPublications`, `keepCommon`), each as a document of its own. Variants requiring a rubric system other than the one in
   force are dropped. A day whose Mass changes with the season is written as one
   day per season.
 - The **days are written once**, from the base language (`step12/Sancti`,
@@ -329,8 +330,8 @@ base language's (`withBaseStructure`), read from the same input tree.
   (`fileName`). `copy-mass-propers` bundles them into the calendar package.
 - Each language root holds only its **stores**, keyed by the base language's
   keys. A translation's entry is what its own file of the same day says in the
-  key's place (`renderingsOf`), the rendering found on most days winning
-  (`chooseRenderings`).
+  key's place (`renderingsOf`), the rendering found on most days winning, of
+  those that cite the same passage (`chooseRenderings`).
 - The **Martyrology** is written beside the propers, for each language that has
   one (`publishMartyrology`): `Martyrologium/<MM-DD>.yml` (`titulus`, `elogia`),
   `mobile.yml` (the movable days' announcements) and `conclusio.yml`. It is

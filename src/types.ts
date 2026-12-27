@@ -115,6 +115,8 @@ export type ProperReference = {
   prefatio?: { name: string; always: boolean };
   /** Borrowed from another day: the Mass is said, but not that day's Office. */
   borrowed?: true;
+  /** What a common's open `N.` is said as: the saint's name, by language code. */
+  name?: Record<string, string>;
 };
 
 /**
@@ -210,8 +212,20 @@ export type LiturgicalDay = Commemoration & {
    * of the day it is said on, whose Office is still said.
    */
   votive?: boolean;
+  /**
+   * Set where the Mass said was chosen for the date, in the options' `masses`:
+   * the kind of Mass it is. The id, title, class, color and Mass are then the
+   * chosen Mass's, whose day keeps its Office.
+   */
+  chosen?: MassKind;
   /** The days commemorated with the day kept. Absent where there are none. */
   commemorations?: Commemoration[];
+  /**
+   * The votive Masses the day impedes, whose collect is added to the collect of
+   * the day under a single conclusion (nn. 318, 380), before the
+   * commemorations. Absent where there are none.
+   */
+  collects?: Commemoration[];
   /** The season the day falls in. */
   season: Season;
   /**
@@ -399,13 +413,27 @@ export type WorkingCommemoration = Omit<Commemoration, "type" | "liturgicalClass
   honours?: string[];
   /** Whether it is of the season (nn. 112c, 113). */
   ofTheSeason?: boolean;
+  /** The slot of the calendar it fills, for a local proper's day. */
+  slot?: string;
+  /**
+   * The color its own Mass wears, kept on a day given way: a commemoration
+   * wears none, but its Mass may be chosen in place of the day's (n. 302b).
+   */
+  ownColor?: Color;
   /** Where the Mass is read from. */
   proper?: ProperReference;
   /**
    * The id as the calendar writes it, `$count` and `$day` still to fill, and
    * the count to fill them with: named in the language once the Mass is read.
    */
-  naming?: { template: string; count: number };
+  naming?: {
+    template: string;
+    count: number;
+    /** What it is called, by language code, where that was given with it. */
+    title?: Record<string, string>;
+  };
+  /** The Latin title of a saint whose own Mass the assets do not hold, though they name him. */
+  filedTitle?: string;
   /** Set on the day kept alone, where its Office is asked for. */
   officium?: Officium;
   /**
@@ -416,12 +444,18 @@ export type WorkingCommemoration = Omit<Commemoration, "type" | "liturgicalClass
   officiumOf?: ProperReference;
   /** Set where the Mass said is a votive Mass, with what it is of. */
   votive?: { category: VotiveCategory };
+  /** Set where the Mass said was chosen for the date, with what kind it is. */
+  chosen?: MassKind;
+  /** Set where the Mass is a Mass of the dead, whatever color it wears. */
+  defunctorum?: true;
 };
 
 /** A day of the calendar while it is being settled. */
 export type WorkingDay = WorkingCommemoration &
-  Omit<LiturgicalDay, keyof Commemoration | "commemorations" | "votive"> & {
+  Omit<LiturgicalDay, keyof Commemoration | "commemorations" | "collects" | "votive" | "chosen"> & {
     commemorations: WorkingCommemoration[];
+    /** The impeded votives whose collect is added (n. 318). */
+    collects?: WorkingCommemoration[];
   };
 
 /** The calendar of a year while its days are being settled. */
@@ -454,6 +488,8 @@ export type Matcher = {
   class?: number | number[];
   commemorated?: string | string[];
   "of-the-season"?: boolean;
+  /** The slot of the calendar a local proper's day fills. */
+  slot?: string | string[];
 };
 
 /** What a day admits when it is kept (n. 111). */
@@ -509,6 +545,12 @@ export type CalendarData = {
    */
   "local-calendar"?: string;
 
+  /**
+   * The slot a proper's day fills, set as it is put there. Never written in the
+   * YAML, where a proper's days are written under the slot.
+   */
+  "filled-slot"?: string;
+
   items?: CalendarData[];
 };
 
@@ -526,6 +568,8 @@ export type CalendarDay = {
   occurence: Occurence;
   /** The local calendar a proper's day is read from before the general ones. */
   localCalendar?: string;
+  /** The slot a proper's day fills. */
+  slot?: string;
 };
 
 /** The calendar with its propers inserted, as a list of checked days. */
@@ -545,14 +589,14 @@ export type VotiveCategory =
  * A kind of day a votive Mass may not be said on: by the day's own fields, as
  * the calendar matches a day, or by the weekday its date falls on.
  */
-export type VotiveMatcher = Matcher & { weekday?: Weekday | Weekday[] };
+export type VotiveMatcher = Matcher & { weekday?: Weekday | Weekday[]; season?: Season | Season[] };
 
 /**
  * The days the rubrics give a votive Mass: as the calendar writes a day's
  * occurence, or the first such weekday of each month, or every one.
  */
 export type VotiveOccurence =
-  | { monthly: Weekday }
+  | { monthly: Weekday | Weekday[] }
   | { weekly: Weekday }
   | Occurence
   | Occurence[];
@@ -566,12 +610,23 @@ export type VotiveMass = {
   classes: LiturgicalClass[];
   /** The color it is said in (n. 323), worn in place of the day's own. */
   color: Color;
-  /** The id its propers are filed under, where the propers carry them. */
-  mass?: string;
+  /**
+   * The id its propers are filed under, where the propers carry them; where the
+   * Mass changes with the part of the year, each with the days it is said on.
+   */
+  mass?: string | MassOfPeriod[];
+  /** Whom it honours (n. 317), where its category does not say. */
+  honours?: string[];
+  /** The external solemnity of a feast, which n. 317 does not forbid (n. 358). */
+  solemnity?: true;
+  /** What it admits beside it, where its class does not say. */
+  admits?: Admits;
   /** The days the rubrics give it; absent, it is said on the dates asked for. */
   occurence?: VotiveOccurence;
   /** Days it may not be said on, beyond those its class may not. */
   excludedOn: VotiveMatcher[];
+  /** The days its collect is not added on when impeded, where they are its own (n. 380). */
+  collectExcludedOn?: VotiveMatcher[];
 };
 
 /** The days a class of votive Mass may be said on (nn. 328, 341, 384, 387). */
@@ -585,5 +640,62 @@ export type VotiveCatalog = {
   classes: Record<LiturgicalClass, VotiveClassRule>;
   /** What a votive of each class admits beside it (nn. 330b, 343b, 386b, 389b). */
   admits: Record<LiturgicalClass, Admits>;
+  /** The days the collect of an impeded votive is not added on (nn. 330c, 343c). */
+  collectExcludedOn: VotiveMatcher[];
+  /** The feasts of Our Lady whose Mass is never votive (n. 309). */
+  mysteriesOfOurLady: string[];
+  /** The saints given a Mass "for certain places", with its color (n. 315). */
+  certainPlaces: Record<string, Color>;
   items: Record<string, VotiveMass>;
 };
+
+/** A Mass said in one part of the year, from a date to a date. */
+export type MassOfPeriod = { id: string; start: LiturgicalDate; end: LiturgicalDate };
+
+// Masses of the dead
+
+/** One Mass of the dead (nn. 402, 410, 415, 423), keyed by its id. */
+export type DeadMass = {
+  id: string;
+  rubric: string;
+  liturgicalClass: LiturgicalClass;
+  /** The Masses it is said by, the first unless another is asked for. */
+  masses: string[];
+  /** The same on All Souls (n. 408). */
+  massesOnAllSouls?: string[];
+  /** Said only within eight days of All Souls, that day the first (n. 422). */
+  octaveOfAllSouls?: true;
+};
+
+/** The Masses of the dead, and the rules of their classes. */
+export type DeadCatalog = {
+  classes: Record<LiturgicalClass, VotiveClassRule>;
+  items: Record<string, DeadMass>;
+};
+
+// Commons
+
+/** One Mass of the commons (n. 305b), keyed by its id. */
+export type CommonMass = {
+  id: string;
+  /** The colors its saint's Mass may be said in, the first unless another is asked for. */
+  colors: Color[];
+  /** Whether it is that of paschaltide; absent, it is said the whole year. */
+  paschaltide?: boolean;
+};
+
+// Chosen Masses
+
+/**
+ * What a Mass chosen for a date is.
+ *
+ * - `day`: a Mass of the day itself, where it has several or may wear another
+ *   color: Christmas, All Souls, Gaudete and Laetare.
+ * - `festive`: the Mass of a feast in the broader sense (n. 302): of a feast of
+ *   the third class impeded by another, of a commemoration, or of a saint the
+ *   Martyrology names that day.
+ * - `votive`: a votive Mass (n. 306).
+ * - `solemnity`: the external solemnity of a feast (n. 356).
+ * - `dead`: a Mass of the dead outside All Souls (n. 390).
+ */
+export type MassKind = "day" | "festive" | "votive" | "solemnity" | "dead";

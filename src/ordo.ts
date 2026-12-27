@@ -384,8 +384,10 @@ export function applyOrdo(
       easter,
       entry,
       rule,
-      defunctorum: entry.color === "black",
-      passionis: entry.season === "passionis" && entry.type !== "festum",
+      defunctorum: entry.defunctorum ?? entry.color === "black",
+      // A votive is no Mass of the season, whatever day it is said on.
+      passionis:
+        entry.season === "passionis" && entry.type !== "festum" && entry.votive === undefined,
     };
     entry.ordo = ordoOf(structure, settled, languages, options);
   });

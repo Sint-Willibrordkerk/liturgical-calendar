@@ -109,6 +109,9 @@ they fall, each with its id — but no day carries a Mass or a title.
 - `votiveMasses` (VotiveMassRequest[]): the votive Masses said, on the days
   the rubrics give them or on dates of your own; see
   [Votive Masses](#votive-masses).
+- `masses` (DatedMassChoice[]): the Mass chosen for a date in place of the
+  day's, of any kind the rubrics allow; see
+  [Choosing the Mass of a day](#choosing-the-mass-of-a-day).
 
 ### With Local Propers
 
@@ -220,12 +223,16 @@ The class decides which days a votive may be said on:
 | 4th (n. 387) | 4th class only | — | two |
 
 On a day that doesn't admit it, the votive isn't said and the day keeps its own
-Mass. This is never an error. If two votives fall on one day, the higher class
+Mass. This is never an error. The collect of an impeded votive of the first or
+second class is then in the day's `collects`, to be said with the day's own under
+one conclusion (nn. 318, 330c, 343c, 380); the Ordo does not say it. If two votives fall on one day, the higher class
 is said; within the same class, the one listed first. Where the votive is said, its
 id, title, class, color and Mass take the day's place. `votive` is `true`, and
-`type` stays that of the day, whose Office is still said. A day of the first or
-second class it is said on is commemorated (nn. 330, 343). A day of the third or
-fourth class is not (n. 317). The Ordo says the Gloria and the Credo as the
+`type` stays that of the day, whose Office is still said. The day is
+commemorated as any day given way is (nn. 106–114), within what the votive's
+class admits. Only a day of the same Person or saint is not (n. 317): on a day of
+the first or second class such a votive isn't said at all, and on a day of the
+third or fourth neither commemorates the other. The Ordo says the Gloria and the Credo as the
 votive's class requires (nn. 330a, 343a, 386a, 389), not as the borrowed feast
 does.
 
@@ -237,6 +244,7 @@ The catalogue (`assets/votive.yml`) holds the votives the rubrics name:
 | `immaculati-cordis-beatae-mariae-virginis` | 3 (or 4, 2, 1) | first Saturday | 385c |
 | `domini-nostri-jesu-christi-summi-et-aeterni-sacerdotis` | 3 (or 4, 2, 1) | first Thursday | 385a |
 | `sanctorum-angelorum` | 4 (or 2, 1) | every Tuesday | 310b |
+| `joseph-sponsi-beatae-mariae-virginis`, `sanctorum-apostolorum-petri-et-pauli`, `omnium-sanctorum-apostolorum` | 4 (or 2, 1) | dates given | 311 |
 | `rogationum` | 2 | 25 April, and the three days before the Ascension | 346 |
 | `solemnitas-externa-sacratissimi-cordis-domini-nostri-jesu-christi` | 2 | third Sunday after Pentecost | 358a |
 | `solemnitas-externa-sanctissimi-rosarii-beatae-mariae-virginis` | 2 | first Sunday of October | 358b |
@@ -249,6 +257,7 @@ The catalogue (`assets/votive.yml`) holds the votives the rubrics name:
 | `pro-fidei-propagatione` | 2 (or 4) | dates given | 369 |
 | `pro-sponso-et-sponsa` | 2, never on a Sunday | dates given | 378–381 |
 | `in-anniversario-nuptiarum` | 2, never on a Sunday | dates given | 382 |
+| `contra-persecutores-ecclesiae`, `pro-ecclesiae-unitate`, `tempore-belli`, `pro-pace`, `tempore-mortalitatis`, `pro-remissione-peccatorum`, `pro-peregrinantibus-et-iter-agentibus`, `pro-infirmis`, `ad-postulandam-gratiam-bene-moriendi`, `pro-quacumque-necessitate`, `pro-eligendo-summo-pontifice`, `pro-gratiarum-actione` | 4 (or 2) | dates given | 129, 313 |
 
 Other occasions the rubrics name take one of these Masses, or a feast's, at the
 class they give. Give the class with the dates. Examples: the external
@@ -259,17 +268,102 @@ Mass of n. 340.
 
 Not done yet:
 
-- **Missing Mass texts.** The votive Masses the Missal gives a text of its own
-  have no propers yet. These are the Eternal High Priest, the Passion, the Holy
-  Spirit, the angels, Our Lady's seasonal votives, the wedding Mass, the Mass
-  for a grave matter, the dedication, and the Pope's and bishop's anniversaries.
-  The Divinum Officium pipeline reads only `Commune`, `Sancti` and `Tempora`, not
-  `Votive`. Those days carry the votive's id but no Mass.
-- **Impeded votives.** An impeded votive of the first or second class is not
-  added as a collect to the Mass of the day (n. 318). The anniversaries of the
-  Pope and the bishop are not moved when impeded (n. 363).
+- **Missing Mass texts.** Divinum Officium holds the votive Masses of the
+  Passion, St Joseph (outside paschaltide), Our Lady by season and the Pope's
+  coronation, and no others the Missal gives a text of its own. These days carry
+  the votive's id but no Mass: the Eternal High Priest, the Holy Spirit, the
+  angels, Ss Peter and Paul, all the Apostles, the dedication, the wedding Mass,
+  the bishop's anniversary, the Mass for a grave matter, and those for various
+  occasions but the propagation of the faith.
+- **Anniversaries.** Those of the Pope and the bishop are not moved when impeded
+  (n. 363).
 - **Rogations in the Easter octave.** The greater litany is not moved when
   25 April falls within the Easter octave.
+
+### Choosing the Mass of a day
+
+On most days the rubrics leave a priest a choice of Mass. `massesOn` lists what
+may be said on a date, `checkMass` says whether one Mass may be, and why not, and
+`generateDay` gives the day with the Mass chosen. A site can have an editor
+choose, and show only what was chosen:
+
+```javascript
+import generateCalendar, { generateDay, massesOn, checkMass } from '@sint-willibrordkerk/liturgical-calendar';
+
+const propers = ['neerlandia/ultrajectum', 'fsspx'];
+const languages = [nl, la];
+
+// 14 April 2027, St Lidwina in Utrecht, who impedes St Justin.
+massesOn({ date: '2027-04-14', propers, languages }).masses;
+// [ { kind: 'day', id: 'liduinae-virginis', ... },
+//   { kind: 'festive', id: 'justini-martyris', rubric: '302a', colors: ['red'], ... },
+//   { kind: 'votive', id: 'sanctissimae-trinitatis', liturgicalClasses: [2, 1], ... }, ... ]
+
+const mass = { kind: 'festive', id: 'justini-martyris' };
+checkMass({ date: '2027-04-14', mass, propers }); // { allowed: true }
+generateDay({ date: '2027-04-14', mass, propers, languages, ordo: true });
+```
+
+A year takes the same choices, each with its date:
+`generateCalendar({ year: 2027, propers, languages, masses: [{ date: '2027-04-14', ...mass }] })`.
+A choice for a date goes before the year's `votiveMasses`.
+
+The `kind` of a choice:
+
+| `kind` | What it is | When | Rubric |
+| --- | --- | --- | --- |
+| `day` | the day's own Mass, or one of the three of Christmas and All Souls | always | 270, 403 |
+| `festive` | a feast impeded that day; a saint of the Martyrology | one of the third class on a feast of the third class; any commemorated, or in the Martyrology, on a day of the fourth | 302, 303 |
+| `votive` | a votive of the catalogue above, a feast's Mass, or a saint's | as its class admits | 306–389 |
+| `solemnity` | the external solemnity of a feast of the first or second class | as a votive of the second class | 356–361 |
+| `dead` | a Mass of the dead (`assets/defunctorum.yml`) | as its class admits | 390–423 |
+
+The other fields of a choice, all optional but `id`, or for a saint `formulary`:
+
+- `id`: the Mass, one that `massesOn` lists.
+- `liturgicalClass`: the class a votive is said as, of its `liturgicalClasses`: the
+  first of them where absent.
+- `color`: another color, where the rubrics leave one: rose on Gaudete and
+  Laetare, the day's color for a votive of the fourth class (n. 323), violet on
+  All Souls during exposition.
+- `formulary`: the Mass its texts are taken from, where that is open: for a
+  priest who has died the first Mass of All Souls (n. 394), for a saint without a
+  Mass one of the `commons` that `massesOn` lists (nn. 305, 315), and for a saint
+  whose Mass the package does not hold one of the commons among its
+  `formularies`.
+- `saint`: for a saint said by a common, by language code, the `name` its prayers
+  say for the `N.`, in the case they need, and for one without an `id` the
+  `title` the Mass is called by:
+  `{ title: { nl: 'H. Blasius' }, name: { nl: 'Blasius', la: 'Blásii' } }`.
+
+The day then has `chosen`, the kind of Mass said. Its `id`, `title`, class, color
+and Mass are the chosen one's, and what the day was is among its
+`commemorations`, except in a Mass of the dead, which has none (n. 391). A choice
+the rubrics do not allow is not said: the day keeps its own Mass, has no `chosen`,
+and nothing throws. `checkMass` gives the `reason`:
+
+| `reason` | |
+| --- | --- |
+| `unknown` | there is no such Mass |
+| `mystery` | a mystery of the life of the Lord or of Our Lady, which is never votive (nn. 308, 309) |
+| `class` | it may not be said as that class |
+| `day` | the day does not admit it |
+| `same-person` | the day is of the same Person or saint, and of the first or second class (n. 317) |
+| `festive` | the day commemorates that saint, whose Mass is festive and not votive (n. 306) |
+| `formulary` | its texts may not be taken from that Mass |
+| `color` | it may not be said in that color |
+
+Some conditions the calendar cannot know, and leaves to whoever chooses: that the
+Mass owed to the Office is said besides (nn. 304, 326, 393), that the bishop
+consents (nn. 366, 371), that a Mass in the day's color is a low Mass (n. 323),
+that the saint is in the Martyrology that day (n. 302c), and that the Mass is
+applied for the dead it is said for (nn. 411, 421).
+
+A Mass whose texts the sources do not hold may still be chosen; `massesOn` marks
+it with `texts: false` on its formulary. Besides the votives above, these are the
+Masses on the day of death or burial and on its anniversary, and those of some
+saints who are only commemorated, whose file in the source holds the Mass of the
+greater feast of their day. For these saints the commons are offered instead.
 
 ### Calendar Structure
 
@@ -300,7 +394,9 @@ type LiturgicalDay = Commemoration & {
   colorName?: string;
   alternativeColorName?: string;
   votive?: boolean; // true where a votive Mass asked for is said
+  chosen?: "day" | "festive" | "votive" | "solemnity" | "dead"; // where a Mass was chosen
   commemorations?: Commemoration[]; // absent where there are none
+  collects?: Commemoration[]; // of a votive the day impedes (n. 318)
   martyrologium?: Martyrologium;
   officium?: Officium;
   ordo?: OrdoMissae;

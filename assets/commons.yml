@@ -1,0 +1,33 @@
+# The Masses of the commons, for a saint the Missal gives no Mass of his own:
+# one the Martyrology names that day (nn. 302c, 305b), or a votive of a saint
+# without a feast (nn. 311, 315). Where a common has several, the choice is the
+# priest's.
+#
+# For each, the color the saint's Mass is said in (nn. 120, 124), and, for the
+# commons that change with the season, whether it is that of paschaltide. The
+# saint's name is left open as `N.`, and is given with the Mass.
+commune-summorum-pontificum-si-diligis-me: { colors: [white, red] }
+commune-unius-martyris-pontificis-statuit: { colors: [red], paschaltide: false }
+commune-unius-martyris-pontificis-sacerdotes-dei: { colors: [red], paschaltide: false }
+commune-unius-martyris-pontificis-tempore-paschali: { colors: [red], paschaltide: true }
+commune-unius-martyris-non-pontificis-in-virtute: { colors: [red], paschaltide: false }
+commune-unius-martyris-non-pontificis-laetabitur: { colors: [red], paschaltide: false }
+commune-unius-martyris-non-pontificis-tempore-paschali: { colors: [red], paschaltide: true }
+commune-plurium-martyrum-intret: { colors: [red], paschaltide: false }
+commune-plurium-martyrum-sapientiam: { colors: [red], paschaltide: false }
+commune-plurium-martyrum-salus-autem: { colors: [red], paschaltide: false }
+commune-plurium-martyrum-pontificum-tempore-paschali: { colors: [red], paschaltide: true }
+commune-plurium-martyrum-tempore-paschali: { colors: [red], paschaltide: true }
+commune-confessoris-pontificis-statuit: { colors: [white] }
+commune-confessoris-pontificis-sacerdotes-tui: { colors: [white] }
+commune-doctoris-pontificis-in-medio: { colors: [white] }
+commune-doctoris-non-pontificis-in-medio: { colors: [white] }
+commune-confessoris-non-pontificis-os-justi: { colors: [white] }
+commune-confessoris-non-pontificis-justus: { colors: [white] }
+commune-abbatum-os-justi: { colors: [white] }
+commune-virginis-et-martyris-loquebar: { colors: [red] }
+commune-virginis-et-martyris-me-exspectaverunt: { colors: [red] }
+commune-virginis-non-martyris-dilexisti: { colors: [white] }
+commune-virginis-non-martyris-vultum-tuum: { colors: [white] }
+commune-non-virginis-martyris-me-exspectaverunt: { colors: [red] }
+commune-non-virginis-non-martyris-cognovi: { colors: [white] }

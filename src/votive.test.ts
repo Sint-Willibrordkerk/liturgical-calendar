@@ -89,6 +89,27 @@ describe("votive Masses said on the days the rubrics give them", () => {
     expect(on(calendar, 4, 25).commemorations?.map((each) => each.id)).toEqual(["marci-evangelistae"]);
   });
 
+  it("says the external solemnities on the Sundays they have by right (n. 358)", () => {
+    const heart = "solemnitas-externa-sacratissimi-cordis-domini-nostri-jesu-christi";
+    const rosary = "solemnitas-externa-sanctissimi-rosarii-beatae-mariae-virginis";
+    const calendar = withVotives([heart, rosary]);
+    expect(votiveDays(calendar)).toEqual([
+      [6, 14],
+      [10, 4],
+    ]);
+    expect(on(calendar, 6, 14)).toMatchObject({ id: heart, liturgicalClass: 2, color: "white" });
+    expect(on(calendar, 10, 4)).toMatchObject({ id: rosary, liturgicalClass: 2, color: "white" });
+  });
+
+  it("says every votive that has days of its own on some of them", () => {
+    const { items } = loadVotiveCatalog(assets);
+    const withDays = Object.values(items).filter(({ occurence }) => occurence !== undefined);
+    expect(withDays.length).toBeGreaterThan(5);
+    for (const { id } of withDays) {
+      expect(votiveDays(withVotives([id])).length, id).toBeGreaterThan(0);
+    }
+  });
+
   it("puts the Eternal High Priest on the first Saturday where asked (n. 385a)", () => {
     const calendar = withVotives([
       { id: "domini-nostri-jesu-christi-summi-et-aeterni-sacerdotis", weekday: "sabbato" },
@@ -199,9 +220,78 @@ describe("a day a votive Mass is said on", () => {
     expect(day.proper).toEqual({ id: "sacratissimi-cordis-domini-nostri-jesu-christi", borrowed: true });
   });
 
-  it("does not commemorate a day of the third class it is said on (n. 317)", () => {
-    const day = settled(["sacratissimi-cordis-domini-nostri-jesu-christi"])[2]![6]!;
-    expect(day.commemorations.map((each) => each.id)).not.toContain(on(base, 2, 6).id);
+  const commemorated = (requests: VotiveMassRequest[], month: number, day: number) =>
+    settled(requests)[month]![day]!.commemorations.map((each) => each.id);
+
+  it("commemorates the day it is said on, the feria of Lent as well (nn. 108e, 386b)", () => {
+    const sacredHeart = "sacratissimi-cordis-domini-nostri-jesu-christi";
+    expect(commemorated([sacredHeart], 2, 6)[0]).toBe(on(base, 2, 6).id);
+    expect(commemorated([sacredHeart], 3, 6)).toEqual([
+      on(base, 3, 6).id,
+      "perpetuae-et-felicitatis-martyrum",
+    ]);
+  });
+
+  it("commemorates nothing of the same Person or saint (n. 317)", () => {
+    // Our Lady on Saturday, and the Immaculate Heart on the first Saturday.
+    const heart = "immaculati-cordis-beatae-mariae-virginis";
+    const saturdays = Object.entries(base).flatMap(([month, days]) =>
+      Object.entries(days!).flatMap(([day, entry]) =>
+        entry?.id?.startsWith("maria-in-sabbato") && Number(day) <= 7 ? [[Number(month), Number(day)] as const] : []
+      )
+    );
+    expect(saturdays.length).toBeGreaterThan(0);
+    for (const [month, day] of saturdays) {
+      expect(commemorated([heart], month, day)).not.toContain(on(base, month, day).id);
+    }
+  });
+
+  it("is not said on a greater day of the same Person: the Forty Hours on a Sunday (n. 317)", () => {
+    const calendar = withVotives([
+      { id: "sanctissimi-sacramenti", liturgicalClass: 2, dates: ["2026-06-14", "2026-09-14", "2026-06-15"] },
+      { id: "spiritus-sancti", liturgicalClass: 2, dates: ["2026-08-30"] },
+    ]);
+    // Neither a Sunday nor the Exaltation of the Cross; a Mass of the Holy
+    // Spirit may be said on a Sunday.
+    expect(votiveDays(calendar)).toEqual([[6, 15], [8, 30]]);
+    expect(on(calendar, 6, 14).collects).toBeUndefined();
+  });
+});
+
+describe("the collect of a votive Mass the day impedes (n. 318)", () => {
+  const collects = (request: VotiveMassRequest, month: number, day: number) =>
+    on(withVotives([request]), month, day).collects?.map((each) => each.id);
+
+  it("is added for a wedding on a Sunday, and on the greatest feasts as well (n. 380)", () => {
+    const wedding = (date: `${number}-${number}-${number}`) => ({ id: "pro-sponso-et-sponsa", dates: [date] });
+    expect(collects(wedding("2026-06-14"), 6, 14)).toEqual(["pro-sponso-et-sponsa"]);
+    expect(collects(wedding("2026-12-25"), 12, 25)).toEqual(["pro-sponso-et-sponsa"]);
+    expect(collects(wedding("2026-11-02"), 11, 2)).toBeUndefined();
+    expect(collects(wedding("2026-04-04"), 4, 4)).toBeUndefined();
+  });
+
+  it("is added for another of the second class on a day of the first, but not on Christmas (n. 343c)", () => {
+    const missions = (date: `${number}-${number}-${number}`) => ({ id: "pro-fidei-propagatione", dates: [date] });
+    expect(collects(missions("2026-06-29"), 6, 29)).toEqual(["pro-fidei-propagatione"]);
+    expect(collects(missions("2026-12-25"), 12, 25)).toBeUndefined();
+  });
+
+  it("is not added for one of the third class (n. 386d)", () => {
+    expect(collects("sacratissimi-cordis-domini-nostri-jesu-christi", 4, 3)).toBeUndefined();
+  });
+});
+
+describe("the mysteries that are never votive (nn. 308, 309)", () => {
+  it.each(["in-epiphania-domini", "in-transfiguratione-domini-nostri-jesu-christi", "in-assumptione-beatae-mariae-virginis"])(
+    "refuses %s",
+    (id) => {
+      expect(() => withVotives([{ id, dates: ["2026-06-09"] }])).toThrow(/never votive/);
+    }
+  );
+
+  it("lets the Immaculate Conception be said", () => {
+    const id = "in-conceptione-immaculata-beatae-mariae-virginis";
+    expect(on(withVotives([{ id, dates: ["2026-06-09"] }]), 6, 9).id).toBe(id);
   });
 });
 

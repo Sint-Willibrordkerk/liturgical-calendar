@@ -1,5 +1,5 @@
 import type { Assets } from "./assets";
-import type { Calendar } from "./types";
+import type { Calendar, LiturgicalDay, WorkingCalendar } from "./types";
 import { eachDay } from "./utils";
 import { parseCalendarData } from "./parseCalendarData";
 import {
@@ -18,6 +18,19 @@ import { applyMartyrology } from "./martyrology";
 import { NO_LANGUAGE, languageProblems, type Language } from "./language";
 import { publish } from "./publish";
 import { applyVotiveMasses, type VotiveMassRequest } from "./votive";
+import {
+  applyMassChoices,
+  choose,
+  dateOf,
+  massSources,
+  optionsOn,
+  verdictOn,
+  type DatedMassChoice,
+  type MassChoice,
+  type MassOptions,
+  type MassSources,
+  type MassVerdict,
+} from "./masses";
 
 /** Options that shape the calendar beyond the days themselves. */
 export type Options = {
@@ -53,6 +66,21 @@ export type Options = {
    * any other it is not said, and the day keeps its own Mass.
    */
   votiveMasses?: VotiveMassRequest[];
+  /**
+   * The Masses chosen for a date in place of the day's: any the rubrics let be
+   * said on it. See `MassChoice`. One chosen for a day that does not admit it is
+   * not said, and the day keeps its own Mass, as with a votive; `checkMass` says
+   * why. A Mass chosen for a date goes before the `votiveMasses` of the year.
+   */
+  masses?: DatedMassChoice[];
+};
+
+/** Options for one day: those of the calendar, with the date for the year. */
+export type DayOptions = Omit<Options, "year" | "masses"> & {
+  /** The date: `"YYYY-MM-DD"`, or a `Date` read by the day it shows. */
+  date: string | Date;
+  /** The Mass chosen for the day in place of its own. */
+  mass?: MassChoice;
 };
 
 /**
@@ -80,49 +108,136 @@ export type Options = {
  * another day's.
  */
 export function calendarOf(assets: Assets) {
-  return ({
-    year = new Date().getFullYear(),
-    propers = [],
-    languages = [],
-    martyrologium,
-    officium,
-    ordo,
-    votiveMasses = [],
-  }: Options = {}): Calendar => {
-    const mismatched = languageProblems(languages, assets.dataVersion);
-    if (mismatched.length > 0) throw new Error(mismatched.join("\n"));
-
-    // The days, which are the same in every language: which is kept and which
-    // commemorated, and where the Mass of each is filed.
-    const calendar = parseCalendarData(assets, year, propers);
-    applyResumedSundays(calendar, year);
-    applyFerialMass(calendar, year);
-    // Of the days given way, those commemorated, by the calendar's rules. After
-    // the ferias: a feria takes the Mass of the Sunday as such, which a feast
-    // kept on it may exclude from its commemorations.
-    applyCommemorations(calendar, year, loadCommemorationRules(assets));
-    // The votive Masses asked for, on the days that admit them once the days
-    // are settled: a votive takes a day as it is kept, and keeps of its
-    // commemorations what the votive admits.
-    applyVotiveMasses(assets, calendar, year, votiveMasses, propers);
-
-    // What the languages say of them.
-    const translations = loadTranslations(languages);
-    applyPropers(assets, calendar, year, languages, { officium: officium === true });
-    if (ordo) applyOrdo(assets, calendar, year, languages, ordo === true ? {} : ordo);
-    if (martyrologium) {
-      const asked = (languages[0] ?? NO_LANGUAGE).code;
-      applyMartyrology(calendar, year, martyrologySources(languages), asked);
-    }
-    nameDays(calendar, year, translations, loadMassTitles(languages));
-
-    // The days as they are published: without what they were settled with.
-    const published: Calendar = {};
-    eachDay(year, ({ month, day }) => {
-      (published[month] ??= {})[day] = publish(calendar[month]![day]!);
-    });
-    return published;
+  return ({ year = new Date().getFullYear(), masses = [], ...options }: Options = {}): Calendar => {
+    checkLanguages(assets, options.languages);
+    const calendar = settle(assets, year, options.propers);
+    applyMassChoices(assets, calendar, year, masses, options.propers);
+    applyVotiveMasses(assets, calendar, year, options.votiveMasses ?? [], options.propers);
+    return say(assets, calendar, year, options);
   };
+}
+
+/**
+ * The generator of a single day from `assets`, as `calendarOf` gives it of a
+ * year, with the Mass chosen for it. The propers of that day alone are read, so
+ * the several Masses of one date may each be asked for.
+ */
+export function dayOf(assets: Assets) {
+  return ({ date: asked, mass, ...options }: DayOptions): LiturgicalDay => {
+    checkLanguages(assets, options.languages);
+    const { date, day: settled, sources } = settledDay(assets, asked, options.propers);
+    // Copied, since saying a Mass on it changes it.
+    const day = structuredClone(settled);
+    if (mass !== undefined) choose(mass, sources, day, date);
+    const year = date.getFullYear();
+    const month = date.getMonth() + 1;
+    const alone = { [month]: { [date.getDate()]: day } };
+    applyVotiveMasses(assets, alone, year, options.votiveMasses ?? [], options.propers);
+    return say(assets, alone, year, options)[month]![date.getDate()]!;
+  };
+}
+
+/** What a question about the Masses of a date is asked with. */
+export type MassQuestion = Pick<Options, "propers" | "languages"> & { date: string | Date };
+
+/**
+ * What may be said on a date, from `assets`: every Mass the rubrics let be
+ * chosen in place of the day's own, titled in the languages given.
+ */
+export function massesOf(assets: Assets) {
+  return ({ date: asked, propers = [], languages = [] }: MassQuestion): MassOptions => {
+    const { date, day, sources } = settledDay(assets, asked, propers);
+    return optionsOn(assets, sources, day, date, languages);
+  };
+}
+
+/** Whether a Mass may be said on a date, from `assets`, and why not where it may not. */
+export function massCheckOf(assets: Assets) {
+  return ({
+    date: asked,
+    mass,
+    propers = [],
+  }: Omit<MassQuestion, "languages"> & { mass: MassChoice }): MassVerdict => {
+    const { date, day, sources } = settledDay(assets, asked, propers);
+    return verdictOn(mass, sources, day, date);
+  };
+}
+
+/** A year settled, with what its choices are weighed against. */
+type SettledYear = { asked: string; calendar: WorkingCalendar; sources: MassSources };
+
+/**
+ * The year last asked about, by the assets it was settled from. Whoever chooses
+ * the Masses of a year asks about its dates one after another, and settling it
+ * is nearly all the work of an answer. Its days are only ever read, or copied.
+ */
+const lastAsked = new WeakMap<Assets, SettledYear>();
+
+function settledDay(assets: Assets, askedDate: string | Date, propers: string[] = []) {
+  const date = dateOf(askedDate);
+  const asked = JSON.stringify([date.getFullYear(), propers]);
+  let year = lastAsked.get(assets);
+  if (year?.asked !== asked) {
+    year = {
+      asked,
+      calendar: settle(assets, date.getFullYear(), propers),
+      sources: massSources(assets, propers),
+    };
+    lastAsked.set(assets, year);
+  }
+  return {
+    date,
+    day: year.calendar[date.getMonth() + 1]![date.getDate()]!,
+    sources: year.sources,
+  };
+}
+
+function checkLanguages(assets: Assets, languages: Language[] = []): void {
+  const mismatched = languageProblems(languages, assets.dataVersion);
+  if (mismatched.length > 0) throw new Error(mismatched.join("\n"));
+}
+
+/**
+ * The days of a year, which are the same in every language: which is kept and
+ * which commemorated, and where the Mass of each is filed. The Masses asked for
+ * in place of the days' own are said on them once they are settled: such a Mass
+ * takes a day as it is kept, and of its commemorations what the Mass admits.
+ */
+function settle(assets: Assets, year: number, propers: string[] = []): WorkingCalendar {
+  const calendar = parseCalendarData(assets, year, propers);
+  applyResumedSundays(calendar, year);
+  applyFerialMass(calendar, year);
+  // Of the days given way, those commemorated, by the calendar's rules. After
+  // the ferias: a feria takes the Mass of the Sunday as such, which a feast
+  // kept on it may exclude from its commemorations.
+  applyCommemorations(calendar, year, loadCommemorationRules(assets));
+  return calendar;
+}
+
+/** What the languages say of the days settled, and the days as they are published. */
+function say(
+  assets: Assets,
+  calendar: WorkingCalendar,
+  year: number,
+  { languages = [], martyrologium, officium, ordo }: Options
+): Calendar {
+  const translations = loadTranslations(languages);
+  applyPropers(assets, calendar, year, languages, { officium: officium === true });
+  if (ordo) applyOrdo(assets, calendar, year, languages, ordo === true ? {} : ordo);
+  if (martyrologium) {
+    const asked = (languages[0] ?? NO_LANGUAGE).code;
+    applyMartyrology(calendar, year, martyrologySources(languages), asked);
+  }
+  const codes = languages.map(({ code }) => code);
+  nameDays(calendar, year, translations, loadMassTitles(languages), codes);
+
+  // The days as they are published: without what they were settled with.
+  const published: Calendar = {};
+  eachDay(year, ({ month, day }) => {
+    const settled = calendar[month]?.[day];
+    if (settled !== undefined) (published[month] ??= {})[day] = publish(settled);
+  });
+  return published;
 }
 
 /**

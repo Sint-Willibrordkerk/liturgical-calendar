@@ -39,6 +39,7 @@ export function insertPropers(
       items: filling.map(({ name, days }) => ({
         calendar: days[slot]!,
         "local-calendar": localCalendarOf(name),
+        "filled-slot": slot,
       })),
     };
   };
